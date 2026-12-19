@@ -132,9 +132,3 @@ The E2E suite requires native backend `:8000` and frontend `:5173`. Docker Compo
 ## Remaining limitations
 
 - Docker/PostgreSQL runtime is unverified; SQLite is the verified development/test database. PostgreSQL should be exercised before production.
-- Rate limiting is per-process; multi-worker production needs Redis/edge limiting. JWT remains in `localStorage` without refresh/revocation; logout is client-side. Password reset has no email provider or dedicated UI.
-- No real payments, live market ingestion, email/SMS/WhatsApp, real-time GPS, map/heatmap, S3 backend, report export, CI pipeline or production TLS deployment.
-- Capacity is an aggregate facility hold, not a per-date slot inventory model. Vehicle availability is provider-controlled; it is not a live fleet-location system.
-- Many long-tail routes (public content pages, FPO management, earnings/profile pages, reports/exports) remain partial or unbuilt. See the route matrix rather than treating the 55-route target as complete.
-#   H a r v e s t _ A I  
- 
