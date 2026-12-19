@@ -91,7 +91,6 @@ export default function LoginPage() {
       })
       .catch(() => undefined);
   }, []);
-  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
