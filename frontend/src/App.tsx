@@ -6,6 +6,7 @@ import BuyerDashboard from "./pages/BuyerDashboard";
 import FarmerDashboard from "./pages/FarmerDashboard";
 import HomePage from "./pages/HomePage";
 import IntelligencePage from "./pages/IntelligencePage";
+import ElevenLabsStudioPage from "./pages/ElevenLabsStudioPage";
 import ListingDetailPage from "./pages/ListingDetailPage";
 import LoginPage from "./pages/LoginPage";
 import MarketplacePage from "./pages/MarketplacePage";
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/marketplace/:id" element={<ListingDetailPage />} />
         <Route path="/surplus" element={<SurplusPage />} />
         <Route path="/intelligence" element={<IntelligencePage />} />
+        <Route path="/elevenlabs" element={<Protected><ElevenLabsStudioPage /></Protected>} />
         <Route path="/storage" element={<StoragePage />} />
         <Route path="/transport" element={<TransportPage />} />
 

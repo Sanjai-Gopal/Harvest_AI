@@ -72,6 +72,7 @@ export default function Layout() {
                 {dashboardLabel}
               </NavLink>
             )}
+            {user && <NavLink to="/elevenlabs" className={linkClass}>ElevenLabs Studio</NavLink>}
           </nav>
 
           {user && <NotificationBell />}
@@ -129,6 +130,7 @@ export default function Layout() {
                   {dashboardLabel}
                 </NavLink>
               )}
+              {user && <NavLink to="/elevenlabs" className={linkClass} onClick={() => setMenuOpen(false)}>ElevenLabs Studio</NavLink>}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-200 pt-3">
               {user ? (

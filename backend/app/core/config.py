@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     HF_API_TOKEN: str = ""
     HF_MODEL_ID: str = ""
 
+    # ElevenLabs credentials stay on the backend and are never exposed to Vite.
+    ELEVENLABS_API_KEY: str = ""
+    ELEVENLABS_AGENT_ID: str = ""
+
     @property
     def cors_origins(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
