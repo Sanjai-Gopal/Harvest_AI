@@ -97,6 +97,14 @@ export default function VoiceAgentWidget() {
     }
   }
 
+  if (signedUrl) {
+    return (
+      <div ref={hostRef} className="fixed bottom-5 right-5 z-50">
+        {createElement("elevenlabs-convai", { "signed-url": signedUrl })}
+      </div>
+    );
+  }
+
   return (
     <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
       {open && (
@@ -112,16 +120,26 @@ export default function VoiceAgentWidget() {
           </p>
           {busy && <p className="text-xs text-stone-500">Connecting voice session…</p>}
           {err && <p className="text-xs text-red-600">{err}</p>}
-          {signedUrl && createElement("elevenlabs-convai", { "signed-url": signedUrl })}
         </div>
       )}
       <button
         type="button"
         onClick={() => void toggleOpen()}
-        className="flex items-center gap-2 rounded-full bg-forest-800 px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-forest-900"
+        className="group relative flex items-center gap-3 rounded-full border border-lime-300/25 bg-gradient-to-br from-forest-800 via-forest-900 to-forest-950 py-2 pl-2 pr-4 text-left text-white shadow-[0_14px_32px_-10px_rgba(16,37,26,0.55)] ring-4 ring-cream-50/90 transition duration-200 hover:-translate-y-0.5 hover:border-lime-300/45 hover:shadow-[0_18px_38px_-10px_rgba(16,37,26,0.68)] active:translate-y-0"
       >
-        <Mic className="h-4 w-4" />
-        <span>Voice AI</span>
+        <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime-300/20 text-lime-200 ring-1 ring-lime-300/35 transition group-hover:bg-lime-300/30">
+          <Mic className="h-4 w-4" />
+          <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-forest-900 bg-lime-300" />
+        </span>
+        <span className="leading-tight">
+          <span className="block text-xs font-bold tracking-wide text-white">Voice AI</span>
+          <span className="block text-[10px] font-medium text-forest-200/85">Ask HarvestAI</span>
+        </span>
+        <span className="ml-0.5 flex items-end gap-0.5 opacity-80 transition group-hover:opacity-100" aria-hidden="true">
+          <span className="h-2 w-0.5 rounded-full bg-lime-300" />
+          <span className="h-3.5 w-0.5 rounded-full bg-lime-200" />
+          <span className="h-2.5 w-0.5 rounded-full bg-lime-300" />
+        </span>
       </button>
     </div>
   );
