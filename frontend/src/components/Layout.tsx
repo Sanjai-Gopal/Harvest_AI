@@ -80,7 +80,7 @@ export default function Layout() {
                 {dashboardLabel}
               </NavLink>
             )}
-            {user && <NavLink to="/elevenlabs" className={linkClass}>ElevenLabs Studio</NavLink>}
+            {user && <NavLink to="/elevenlabs" className={linkClass}>{t("ElevenLabs Studio")}</NavLink>}
           </nav>
 
           {user && <NotificationBell />}
@@ -106,7 +106,7 @@ export default function Layout() {
               <>
                 <div className="mr-1 text-right">
                   <p className="text-sm font-semibold leading-tight text-forest-950">{user.full_name}</p>
-                  <p className="text-[11px] uppercase tracking-wide text-stone-500">{user.role_label}</p>
+                  <p className="text-[11px] uppercase tracking-wide text-stone-500">{t(user.role_label)}</p>
                 </div>
                 <button
                   type="button"
@@ -155,7 +155,7 @@ export default function Layout() {
                   {dashboardLabel}
                 </NavLink>
               )}
-              {user && <NavLink to="/elevenlabs" className={linkClass} onClick={() => setMenuOpen(false)}>ElevenLabs Studio</NavLink>}
+              {user && <NavLink to="/elevenlabs" className={linkClass} onClick={() => setMenuOpen(false)}>{t("ElevenLabs Studio")}</NavLink>}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-200 pt-3">
               <label className="label" htmlFor="mobile-language-select">
@@ -176,7 +176,7 @@ export default function Layout() {
               {user ? (
                 <>
                   <p className="text-sm text-stone-600">
-                    {t("Signed in as")} <span className="font-semibold text-forest-950">{user.full_name}</span> ({user.role_label})
+                    {t("Signed in as")} <span className="font-semibold text-forest-950">{user.full_name}</span> ({t(user.role_label)})
                   </p>
                   <button
                     type="button"

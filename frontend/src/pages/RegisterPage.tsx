@@ -223,13 +223,13 @@ export default function RegisterPage() {
             {googleClientId && (
               <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4">
                 <p className="mb-2.5 text-xs font-semibold text-forest-900">
-                  Instant sign-up with Google (uses your selected role above)
+                  {t("Instant sign-up with Google (uses your selected role above)")}
                 </p>
                 <div ref={googleBtnRef} />
                 <div className="relative mt-4 flex items-center">
                   <div className="flex-grow border-t border-stone-200" />
                   <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-stone-400">
-                    Or register with email
+                    {t("Or register with email")}
                   </span>
                   <div className="flex-grow border-t border-stone-200" />
                 </div>
@@ -424,16 +424,18 @@ export default function RegisterPage() {
           >
             <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100">
               <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
-              Your workspace
+              {t("Your workspace")}
             </p>
             <h2 className="mt-4 text-xl font-bold tracking-tight text-white">
-              {isSeller
-                ? "Farmer & FPO Workspace"
-                : isBuyer
-                  ? "Buyer & Procurement Desk"
-                  : isStorageProvider
-                    ? "Cold Storage & Warehouse Desk"
-                    : "Fleet & Transport Dispatch"}
+              {t(
+                isSeller
+                  ? "Farmer & FPO Workspace"
+                  : isBuyer
+                    ? "Buyer & Procurement Desk"
+                    : isStorageProvider
+                      ? "Cold Storage & Warehouse Desk"
+                      : "Fleet & Transport Dispatch",
+              )}
             </h2>
             <p className="mt-2 text-xs leading-5 text-forest-100/80">
               {isSeller

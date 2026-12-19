@@ -1,30 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { initializeApp, getApps } from "firebase/app";
-import {
-  createUserWithEmailAndPassword,
-  getAuth,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-} from "firebase/auth";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
-import type { AuthResponse, DemoAccount } from "../types";
-import { DemoTag, ErrorBanner } from "../components/ui";
+import type { AuthResponse } from "../types";
+import { ErrorBanner } from "../components/ui";
 
 declare global {
   interface Window {
     google?: any;
   }
-}
-
-interface FirebaseCfg {
-  apiKey: string;
-  authDomain: string;
-  projectId: string;
-  appId: string;
 }
 
 export default function LoginPage() {
@@ -34,46 +19,25 @@ export default function LoginPage() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
 
-  const [mode, setMode] = useState<"password" | "firebase_email">("password");
-  const [fbEmailMode, setFbEmailMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState("farmer");
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
-  const [firebaseCfg, setFirebaseCfg] = useState<FirebaseCfg | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
-  const [demoAccountsLoading, setDemoAccountsLoading] = useState(DEMO_TOOLS_ENABLED);
-  const [demoAccountsError, setDemoAccountsError] = useState("");
 
   useEffect(() => {
     if (user) navigate(from ?? homeForRole(user.role), { replace: true });
   }, [user, navigate, from]);
 
   useEffect(() => {
-    if (!DEMO_TOOLS_ENABLED) return;
-    api<{ accounts: DemoAccount[] }>("/auth/demo-accounts")
-      .then((res) => setDemoAccounts(res.accounts))
-      .catch((err) => setDemoAccountsError(errorMessage(err)))
-      .finally(() => setDemoAccountsLoading(false));
-  }, []);
-
-  useEffect(() => {
     api<{
       google_enabled: boolean;
       google_client_id: string | null;
-      firebase_enabled?: boolean;
-      firebase_config?: FirebaseCfg | null;
-      sms_provider?: string;
     }>("/auth/providers")
       .then((p) => {
         if (p.google_enabled && p.google_client_id) setGoogleClientId(p.google_client_id);
-        if (p.firebase_enabled && p.firebase_config) {
-          setFirebaseCfg(p.firebase_config);
-        }
       })
       .catch(() => undefined);
   }, []);
@@ -91,7 +55,7 @@ export default function LoginPage() {
           try {
             const auth = await api<AuthResponse>("/auth/google", {
               method: "POST",
-              body: { id_token: response.credential, role },
+              body: { id_token: response.credential, role: "farmer" },
             });
             const u = setSession(auth);
             navigate(from ?? homeForRole(u.role), { replace: true });
@@ -115,7 +79,7 @@ export default function LoginPage() {
     script.defer = true;
     script.onload = renderBtn;
     document.head.appendChild(script);
-  }, [googleClientId, role, from, navigate, setSession]);
+  }, [googleClientId, from, navigate, setSession]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -123,48 +87,6 @@ export default function LoginPage() {
     setError("");
     try {
       const loggedIn = await login(email.trim(), password);
-      navigate(from ?? homeForRole(loggedIn.role), { replace: true });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function submitFirebaseEmail(e: FormEvent) {
-    e.preventDefault();
-    if (!firebaseCfg) return;
-    setBusy(true);
-    setError("");
-    try {
-      const fbApp = getApps().length ? getApps()[0] : initializeApp(firebaseCfg);
-      const fbAuth = getAuth(fbApp);
-      const cred =
-        fbEmailMode === "signup"
-          ? await createUserWithEmailAndPassword(fbAuth, email.trim(), password)
-          : await signInWithEmailAndPassword(fbAuth, email.trim(), password);
-      if (fbEmailMode === "signup" && cred.user && !cred.user.emailVerified) {
-        await sendEmailVerification(cred.user).catch(() => undefined);
-      }
-      const idToken = await cred.user.getIdToken();
-      const res = await api<AuthResponse>("/auth/firebase-email", {
-        method: "POST",
-        body: { id_token: idToken, role },
-      });
-      const loggedIn = setSession(res);
-      navigate(from ?? homeForRole(loggedIn.role), { replace: true });
-    } catch (err: any) {
-      setError(err?.message || errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function quickLogin(account: DemoAccount) {
-    setBusy(true);
-    setError("");
-    try {
-      const loggedIn = await login(account.email, account.password);
       navigate(from ?? homeForRole(loggedIn.role), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
@@ -207,7 +129,7 @@ export default function LoginPage() {
               </p>
             </div>
             <span className="rounded-full border border-forest-200 bg-forest-50 px-3 py-1 text-[11px] font-semibold text-forest-800">
-              HarvestAI Workspace
+              {t("HarvestAI Workspace")}
             </span>
           </div>
 
@@ -215,37 +137,8 @@ export default function LoginPage() {
             {t("Log in to HarvestAI")}
           </h1>
           <p className="mt-2.5 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
-            {DEMO_TOOLS_ENABLED
-              ? t("Use your account, or pick a demo role to explore the workflow.")
-              : t("Sign in to access your HarvestAI workspace.")}
+            {t("Sign in to access your HarvestAI workspace.")}
           </p>
-
-          {firebaseCfg && (
-            <div className="mt-5 inline-flex rounded-xl bg-stone-100 p-1">
-              <button
-                type="button"
-                onClick={() => setMode("password")}
-                className={
-                  mode === "password"
-                    ? "rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-forest-950 shadow-sm transition"
-                    : "rounded-lg px-3.5 py-1.5 text-xs font-medium text-stone-600 transition hover:text-forest-900"
-                }
-              >
-                {t("Email")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("firebase_email")}
-                className={
-                  mode === "firebase_email"
-                    ? "rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-forest-950 shadow-sm transition"
-                    : "rounded-lg px-3.5 py-1.5 text-xs font-medium text-stone-600 transition hover:text-forest-900"
-                }
-              >
-                Firebase Email
-              </button>
-            </div>
-          )}
 
           {from && (
             <p className="mt-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">
@@ -253,47 +146,10 @@ export default function LoginPage() {
             </p>
           )}
 
-          {mode === "firebase_email" ? (
-          <form onSubmit={submitFirebaseEmail} className="mt-6 space-y-4">
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setFbEmailMode("signin")} className={fbEmailMode === "signin" ? "btn-primary !py-1 text-xs" : "btn-secondary !py-1 text-xs"}>
-                Sign In
-              </button>
-              <button type="button" onClick={() => setFbEmailMode("signup")} className={fbEmailMode === "signup" ? "btn-primary !py-1 text-xs" : "btn-secondary !py-1 text-xs"}>
-                Register with Verification Email
-              </button>
-            </div>
-            <div>
-              <label className="label" htmlFor="fb-email">Email</label>
-              <input id="fb-email" type="email" required className="input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-            <div>
-              <label className="label" htmlFor="fb-password">Password (min 6 chars)</label>
-              <input id="fb-password" type="password" required className="input" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-            <div>
-              <label className="label" htmlFor="fb-email-role">Role (for new account)</label>
-              <select id="fb-email-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="farmer">Farmer</option>
-                <option value="buyer">Buyer</option>
-                <option value="wholesaler">Wholesaler</option>
-                <option value="retailer">Retailer</option>
-                <option value="processor">Food Processor</option>
-                <option value="fpo_admin">FPO Admin</option>
-                <option value="storage_provider">Storage Provider</option>
-                <option value="transport_provider">Transport Provider</option>
-              </select>
-            </div>
-            {error && <ErrorBanner message={error} />}
-            <button type="submit" className="btn-primary w-full" disabled={busy}>
-              {busy ? "Authenticating…" : fbEmailMode === "signup" ? "Create Firebase Account & Verify" : "Sign In with Firebase Email"}
-            </button>
-          </form>
-          ) : (
           <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
             <div>
               <label className="label" htmlFor="login-email">
-                {t("Email")}
+                {t("Email or Phone")}
               </label>
               <div className="relative">
                 <svg
@@ -311,11 +167,11 @@ export default function LoginPage() {
                 </svg>
                 <input
                   id="login-email"
-                  type="email"
+                  type="text"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                   className="input !h-12 !pl-11"
-                  placeholder="you@example.com"
+                  placeholder="you@example.com or +919876543210"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -328,7 +184,7 @@ export default function LoginPage() {
                   {t("Password")}
                 </label>
                 <Link to="/forgot-password" className="text-xs font-semibold text-forest-700 transition hover:text-forest-950 hover:underline">
-                  Forgot password?
+                  {t("Forgot password?")}
                 </Link>
               </div>
               <div className="relative mt-1.5">
@@ -410,13 +266,12 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-          )}
 
           {googleClientId && (
             <div className="mt-6">
               <div className="relative flex items-center py-2">
                 <div className="flex-grow border-t border-stone-200" />
-                <span className="mx-3 shrink-0 text-xs font-medium text-stone-400">Or continue with</span>
+                <span className="mx-3 shrink-0 text-xs font-medium text-stone-400">{t("Or continue with")}</span>
                 <div className="flex-grow border-t border-stone-200" />
               </div>
               <div className="mt-3 flex justify-center">
@@ -501,8 +356,8 @@ export default function LoginPage() {
                     key={feat.title}
                     className="rounded-xl border border-white/10 bg-black/15 px-3.5 py-3 backdrop-blur-sm"
                   >
-                    <p className="text-xs font-semibold text-lime-200">{feat.title}</p>
-                    <p className="mt-0.5 text-[11px] leading-4 text-forest-100/80">{feat.desc}</p>
+                    <p className="text-xs font-semibold text-lime-200">{t(feat.title)}</p>
+                    <p className="mt-0.5 text-[11px] leading-4 text-forest-100/80">{t(feat.desc)}</p>
                   </div>
                 ))}
               </div>
@@ -512,93 +367,6 @@ export default function LoginPage() {
               </div>
             </div>
           </section>
-
-          {DEMO_TOOLS_ENABLED && (
-          <section aria-labelledby="demo-accounts-title" className="card overflow-hidden p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-forest-700">{t("Demo data")}</p>
-                <h2 id="demo-accounts-title" className="mt-1 text-xl font-bold tracking-tight text-forest-950">
-                  {t("Sign in with a demo account")}
-                </h2>
-                <p className="mt-1 text-xs text-stone-500">{t("One-click role sign-in")}</p>
-              </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-forest-700">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4 19.5h16M6.5 16V9m5.5 7V5m5.5 11v-4" />
-                  <path d="m4 8 6-3 5.5 4 4.5-3" />
-                </svg>
-              </span>
-            </div>
-
-            <div className="mt-4">
-              {demoAccountsLoading ? (
-                <div className="flex items-center gap-3 rounded-xl bg-cream-50 px-4 py-5 text-sm text-stone-600" role="status">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-forest-200 border-t-forest-700" aria-hidden="true" />
-                  {t("Loading demo accounts…")}
-                </div>
-              ) : demoAccountsError ? (
-                <ErrorBanner message={demoAccountsError} />
-              ) : demoAccounts.length > 0 ? (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {demoAccounts.map((account) => {
-                    const roleLabel = t(account.role_label);
-                    return (
-                      <button
-                        key={account.email}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void quickLogin(account)}
-                        className="group flex min-w-0 items-center gap-3 rounded-xl border border-stone-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-forest-300 hover:bg-forest-50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-500 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-sm font-bold text-forest-700 transition group-hover:bg-white"
-                        >
-                          {roleLabel.slice(0, 1)}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-bold text-forest-950">{roleLabel}</span>
-                          <span className="mt-0.5 block truncate text-[11px] text-stone-500">{account.email}</span>
-                        </span>
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="h-4 w-4 shrink-0 text-forest-700 transition group-hover:translate-x-0.5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M5 12h14M13 6l6 6-6 6" />
-                        </svg>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="rounded-xl bg-cream-50 px-4 py-5 text-sm text-stone-600">
-                  {t("Demo accounts are not available on this instance.")}
-                </p>
-              )}
-            </div>
-
-            <p className="mt-4 flex flex-wrap items-start gap-2 border-t border-stone-100 pt-4 text-xs leading-5 text-stone-500">
-              <DemoTag label={t("Demo only")} />
-              <span>{t("These seeded credentials exist for evaluation and are disabled in production.")}</span>
-            </p>
-          </section>
-          )}
         </div>
       </div>
     </div>

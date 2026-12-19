@@ -148,39 +148,39 @@ export default function FarmerDashboard() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow={user?.role === "fpo_admin" ? "FPO workspace" : "Farmer workspace"}
-        title={`Namaste, ${user?.full_name?.split(" ")[0] ?? "farmer"}`}
-        subtitle="List surplus lots, review incoming purchase requests, and move accepted deals through the order lifecycle. All data is backed by the live application database."
+        eyebrow={t(user?.role === "fpo_admin" ? "FPO workspace" : "Farmer workspace")}
+        title={`${t("Namaste")}, ${user?.full_name?.split(" ")[0] ?? t("Farmer")}`}
+        subtitle={t("List surplus lots, review incoming purchase requests, and move accepted deals through the order lifecycle. All data is backed by the live application database.")}
         actions={
           <Link to="/farmer/listings/new" className="btn-primary">
-            + New produce listing
+            {t("+ New produce listing")}
           </Link>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Active listings" value={activeListings.length} hint={`${listings.length} total lots`} />
-        <StatCard label="Pending requests" value={pendingRequests.length} hint={`${requests.length} total requests`} />
-        <StatCard label="Active orders" value={activeOrders.length} hint={`${completedOrders.length} completed`} />
-        <StatCard label="Completed sales value" value={inr(completedValue)} hint="Subtotal of completed orders (excl. transport)" />
+        <StatCard label={t("Active listings")} value={activeListings.length} hint={`${listings.length} ${t("total lots")}`} />
+        <StatCard label={t("Pending requests")} value={pendingRequests.length} hint={`${requests.length} ${t("total requests")}`} />
+        <StatCard label={t("Active orders")} value={activeOrders.length} hint={`${completedOrders.length} ${t("completed")}`} />
+        <StatCard label={t("Completed sales value")} value={inr(completedValue)} hint={t("Subtotal of completed orders (excl. transport)")} />
       </div>
 
       <section aria-label="Farmer quick tools" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link to="/ai/crop-recommendation" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
-          <p className="text-sm font-semibold text-forest-950">Crop &amp; Weather</p>
-          <p className="mt-0.5 text-xs text-stone-600">Soil, season &amp; mandi suitability</p>
+          <p className="text-sm font-semibold text-forest-950">{t("Crop & Weather")}</p>
+          <p className="mt-0.5 text-xs text-stone-600">{t("Soil, season & mandi suitability")}</p>
         </Link>
         <Link to="/ai/crop-health" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
-          <p className="text-sm font-semibold text-forest-950">Spoilage Guard &amp; Leaf Scan</p>
-          <p className="mt-0.5 text-xs text-stone-600">Shelf-life risk &amp; Gemini Vision scan</p>
+          <p className="text-sm font-semibold text-forest-950">{t("Spoilage Guard & Leaf Scan")}</p>
+          <p className="mt-0.5 text-xs text-stone-600">{t("Shelf-life risk & Gemini Vision scan")}</p>
         </Link>
         <Link to="/ai/profit-calculator" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
-          <p className="text-sm font-semibold text-forest-950">Profit Calculator</p>
-          <p className="mt-0.5 text-xs text-stone-600">Compare net mandi margins</p>
+          <p className="text-sm font-semibold text-forest-950">{t("Profit Calculator")}</p>
+          <p className="mt-0.5 text-xs text-stone-600">{t("Compare net mandi margins")}</p>
         </Link>
         <Link to="/ai/npk-advisor" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
-          <p className="text-sm font-semibold text-forest-950">NPK &amp; Schemes / MSP</p>
-          <p className="mt-0.5 text-xs text-stone-600">Soil nutrients &amp; govt benchmarks</p>
+          <p className="text-sm font-semibold text-forest-950">{t("NPK & Schemes / MSP")}</p>
+          <p className="mt-0.5 text-xs text-stone-600">{t("Soil nutrients & govt benchmarks")}</p>
         </Link>
       </section>
 
@@ -196,21 +196,21 @@ export default function FarmerDashboard() {
       )}
 
       <div className="mt-7 flex flex-wrap gap-2 border-b border-stone-200" role="tablist" aria-label="Farmer dashboard sections">
-        {TABS.map((t) => {
-          const count = t.id === "listings" ? listings.length : t.id === "requests" ? requests.length : orders.length;
-          const selected = tab === t.id;
+        {TABS.map((item) => {
+          const count = item.id === "listings" ? listings.length : item.id === "requests" ? requests.length : orders.length;
+          const selected = tab === item.id;
           return (
             <button
-              key={t.id}
+              key={item.id}
               type="button"
               role="tab"
               aria-selected={selected}
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(item.id)}
               className={`-mb-px inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition ${
                 selected ? "border-forest-700 text-forest-950" : "border-transparent text-stone-500 hover:text-forest-900"
               }`}
             >
-              {t.label}
+              {t(item.label)}
               <span className={`rounded-full px-1.5 py-0.5 text-[11px] ${selected ? "bg-forest-100 text-forest-800" : "bg-stone-100 text-stone-600"}`}>
                 {count}
               </span>
@@ -220,7 +220,7 @@ export default function FarmerDashboard() {
       </div>
 
       {loading ? (
-        <Spinner label="Loading your dashboard…" />
+        <Spinner label={t("Loading your dashboard…")} />
       ) : error ? (
         <div className="mt-6">
           <ErrorBanner message={error} onRetry={() => void load()} />
@@ -228,14 +228,14 @@ export default function FarmerDashboard() {
       ) : (
         <div className="mt-6">
           {tab === "listings" && (
-            <section aria-label="My listings">
+            <section aria-label={t("My listings")}>
               {listings.length === 0 ? (
                 <EmptyState
-                  title="You have not listed any produce yet"
-                  hint="Create your first lot with crop, quantity, grade, harvest date and asking price to start receiving buyer requests."
+                  title={t("You have not listed any produce yet")}
+                  hint={t("Create your first lot with crop, quantity, grade, harvest date and asking price to start receiving buyer requests.")}
                   action={
                     <Link to="/farmer/listings/new" className="btn-primary">
-                      Create a listing
+                      {t("Create a listing")}
                     </Link>
                   }
                 />
