@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "DM Sans", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Manrope", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
 
   --color-cream-50: #fbf9f4;
   --color-cream-100: #f5f1e6;
@@ -30,16 +30,31 @@ body {
   background-color: var(--color-cream-50);
   color: var(--color-forest-950);
   font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
 h2,
-h3 {
+h3,
+h4,
+.font-display {
   font-family: var(--font-display);
+  font-weight: 700;
   font-optical-sizing: auto;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+}
+
+h1 {
+  letter-spacing: -0.028em;
+}
+
+dd,
+td,
+th {
+  font-variant-numeric: tabular-nums;
 }
 
 @layer components {
@@ -47,7 +62,7 @@ h3 {
     @apply w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-forest-950 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-forest-500 focus:ring-2 focus:ring-forest-200;
   }
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-stone-500;
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-stone-500;
   }
   .btn,
   .btn-primary,
