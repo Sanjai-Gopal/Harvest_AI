@@ -64,6 +64,7 @@ class Settings(BaseSettings):
 
     # Optional SMS / OTP providers (Twilio, Fast2SMS, MSG91) & AWS Cognito
     TWILIO_ACCOUNT_SID: str = ""
+    TWILIO_API_KEY_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_VERIFY_SERVICE_SID: str = ""
     TWILIO_FROM_NUMBER: str = ""
@@ -89,6 +90,7 @@ class Settings(BaseSettings):
     # ElevenLabs credentials stay on the backend and are never exposed to Vite.
     ELEVENLABS_API_KEY: str = ""
     ELEVENLABS_AGENT_ID: str = ""
+    ELEVENLABS_AGENT_SECRET: str = ""
 
     @property
     def cors_origins(self) -> List[str]:

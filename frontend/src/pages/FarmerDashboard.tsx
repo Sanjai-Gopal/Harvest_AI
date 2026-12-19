@@ -165,6 +165,25 @@ export default function FarmerDashboard() {
         <StatCard label="Completed sales value" value={inr(completedValue)} hint="Subtotal of completed orders (excl. transport)" />
       </div>
 
+      <section aria-label="Farmer quick tools" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link to="/ai/crop-recommendation" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Crop &amp; Weather</p>
+          <p className="mt-0.5 text-xs text-stone-600">Soil, season &amp; mandi suitability</p>
+        </Link>
+        <Link to="/ai/crop-health" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Spoilage Guard &amp; Leaf Scan</p>
+          <p className="mt-0.5 text-xs text-stone-600">Shelf-life risk &amp; Gemini Vision scan</p>
+        </Link>
+        <Link to="/ai/profit-calculator" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Profit Calculator</p>
+          <p className="mt-0.5 text-xs text-stone-600">Compare net mandi margins</p>
+        </Link>
+        <Link to="/ai/npk-advisor" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">NPK &amp; Schemes / MSP</p>
+          <p className="mt-0.5 text-xs text-stone-600">Soil nutrients &amp; govt benchmarks</p>
+        </Link>
+      </section>
+
       {notice && (
         <p role="status" className="mt-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">
           {notice}

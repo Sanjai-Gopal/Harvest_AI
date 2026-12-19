@@ -4,6 +4,7 @@ import { homeForRole, useAuth } from "../context/AuthContext";
 import { LANGUAGES, useI18n } from "../lib/i18n";
 import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import NotificationBell from "./NotificationBell";
+import VoiceAgentWidget from "./VoiceAgentWidget";
 
 function LeafLogo() {
   return (
@@ -16,16 +17,16 @@ function LeafLogo() {
   );
 }
 
-const NAV_LINKS: Array<{ to: string; label: string; roles?: string[] }> = [
-  { to: "/marketplace", label: "Marketplace", roles: ["buyer", "wholesaler", "retailer", "processor", "admin"] },
+const NAV_LINKS: Array<{ to: string; label: string; roles?: string[]; public?: boolean }> = [
+  { to: "/marketplace", label: "Marketplace", roles: ["buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
   { to: "/farmer/listings/new", label: "Add Listing", roles: ["farmer", "fpo_admin"] },
   { to: "/ai/crop-recommendation", label: "Crop & Weather", roles: ["farmer", "fpo_admin"] },
   { to: "/ai/profit-calculator", label: "Profit Calc", roles: ["farmer", "fpo_admin"] },
   { to: "/ai/crop-health", label: "Spoilage Guard", roles: ["farmer", "fpo_admin", "storage_provider"] },
-  { to: "/surplus", label: "Surplus board", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"] },
-  { to: "/storage", label: "Storage", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "storage_provider", "admin"] },
-  { to: "/transport", label: "Transport", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "transport_provider", "admin"] },
-  { to: "/intelligence", label: "Price intelligence", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"] },
+  { to: "/surplus", label: "Surplus board", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
+  { to: "/storage", label: "Storage", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "storage_provider", "admin"], public: true },
+  { to: "/transport", label: "Transport", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "transport_provider", "admin"], public: true },
+  { to: "/intelligence", label: "Price intelligence", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
 ];
 
 export default function Layout() {
@@ -69,7 +70,7 @@ export default function Layout() {
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-            {NAV_LINKS.filter((link) => !user || !link.roles || link.roles.includes(user.role)).map((link) => (
+            {NAV_LINKS.filter((link) => (user ? !link.roles || link.roles.includes(user.role) : Boolean(link.public))).map((link) => (
               <NavLink key={link.to} to={link.to} className={linkClass}>
                 {t(link.label)}
               </NavLink>
@@ -144,7 +145,7 @@ export default function Layout() {
         {menuOpen && (
           <div className="border-t border-stone-200 bg-cream-50 px-4 py-3 md:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
-              {NAV_LINKS.map((link) => (
+              {NAV_LINKS.filter((link) => (user ? !link.roles || link.roles.includes(user.role) : Boolean(link.public))).map((link) => (
                 <NavLink key={link.to} to={link.to} className={linkClass} onClick={() => setMenuOpen(false)}>
                   {t(link.label)}
                 </NavLink>
@@ -204,6 +205,7 @@ export default function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
+      {user && <VoiceAgentWidget />}
 
       <footer className="mt-16 border-t border-stone-200 bg-white/70">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">

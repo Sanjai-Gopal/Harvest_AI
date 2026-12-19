@@ -212,6 +212,25 @@ export default function BuyerDashboard() {
         <StatCard label="Completed orders" value={completedOrders.length} hint="Delivered, paid and closed" />
       </div>
 
+      <section aria-label="Buyer quick tools" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link to="/marketplace" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Browse Produce</p>
+          <p className="mt-0.5 text-xs text-stone-600">Filter by crop, grade &amp; district</p>
+        </Link>
+        <Link to="/surplus" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Urgent Surplus Deals</p>
+          <p className="mt-0.5 text-xs text-stone-600">Claim discounted harvest lots</p>
+        </Link>
+        <Link to="/storage" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Cold Storage</p>
+          <p className="mt-0.5 text-xs text-stone-600">Reserve verified storage capacity</p>
+        </Link>
+        <Link to="/transport" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Book Transport</p>
+          <p className="mt-0.5 text-xs text-stone-600">Estimate freight &amp; track delivery</p>
+        </Link>
+      </section>
+
       {notice && (
         <p role="status" className="mt-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">
           {notice}

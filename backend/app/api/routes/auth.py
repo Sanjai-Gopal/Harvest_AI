@@ -335,13 +335,17 @@ def _provision_minimal_profile(db: Session, user: User, role_name: str) -> None:
         db.add(TransportProvider(user_id=user.id, company_name=user.full_name, base_rate_per_km=18.0, min_charge=500.0, is_active=True, is_verified=False))
 
 
+def _twilio_auth() -> tuple[str, str]:
+    return (settings.TWILIO_API_KEY_SID or settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+
+
 def _send_sms_via_provider(phone: str, otp: str) -> Optional[str]:
     """Send SMS OTP via configured provider (Twilio Verify/SMS, Fast2SMS, or MSG91). Returns provider name or None."""
     if settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN:
         if settings.TWILIO_VERIFY_SERVICE_SID:
             resp = httpx.post(
                 f"https://verify.twilio.com/v2/Services/{settings.TWILIO_VERIFY_SERVICE_SID}/Verifications",
-                auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN),
+                auth=_twilio_auth(),
                 data={"To": phone, "Channel": "sms"},
                 timeout=10.0,
             )
@@ -350,7 +354,7 @@ def _send_sms_via_provider(phone: str, otp: str) -> Optional[str]:
         if settings.TWILIO_FROM_NUMBER:
             resp = httpx.post(
                 f"https://api.twilio.com/2010-04-01/Accounts/{settings.TWILIO_ACCOUNT_SID}/Messages.json",
-                auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN),
+                auth=_twilio_auth(),
                 data={
                     "To": phone,
                     "From": settings.TWILIO_FROM_NUMBER,
@@ -429,7 +433,7 @@ def auth_providers():
         if firebase_enabled
         else None,
         "phone_otp_enabled": True,
-        "sms_provider": "firebase" if firebase_enabled else sms_provider,
+        "sms_provider": sms_provider if sms_provider != "dev_local" else ("firebase" if firebase_enabled else "dev_local"),
     }
 
 
@@ -440,6 +444,13 @@ def send_phone_otp(payload: PhoneOtpSendRequest):
 
     try:
         provider = _send_sms_via_provider(phone, otp)
+    except httpx.HTTPStatusError as exc:
+        msg = f"SMS delivery failed ({exc.response.status_code})"
+        try:
+            msg = exc.response.json().get("message") or msg
+        except Exception:
+            pass
+        raise HTTPException(status_code=502, detail=msg)
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"SMS delivery failed ({type(exc).__name__}). Please try again.")
 
@@ -475,7 +486,7 @@ def verify_phone_otp(payload: PhoneOtpVerifyRequest, request: Request, db: Sessi
     if entry.get("provider") == "twilio_verify":
         resp = httpx.post(
             f"https://verify.twilio.com/v2/Services/{settings.TWILIO_VERIFY_SERVICE_SID}/VerificationCheck",
-            auth=(settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN),
+            auth=_twilio_auth(),
             data={"To": phone, "Code": payload.otp.strip()},
             timeout=10.0,
         )

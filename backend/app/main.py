@@ -35,10 +35,14 @@ async def lifespan(_: FastAPI):
     yield
 
 
+_expose_docs = not (settings.is_production and not settings.DEBUG)
 app = FastAPI(
     title="HarvestAI API",
     description="Post-harvest surplus rescue platform: farmers, buyers, matching and orders.",
     version="1.0.0",
+    docs_url="/docs" if _expose_docs else None,
+    redoc_url="/redoc" if _expose_docs else None,
+    openapi_url="/openapi.json" if _expose_docs else None,
     lifespan=lifespan,
 )
 

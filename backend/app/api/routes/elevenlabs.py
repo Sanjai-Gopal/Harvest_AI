@@ -208,6 +208,20 @@ async def create_agent_session(_: User = Depends(get_current_user)):
     return response.json()
 
 
+@router.get("/phone-numbers")
+async def list_agent_phone_numbers(_: User = Depends(get_current_user)):
+    """Return any Twilio/SIP toll or phone numbers linked to ElevenLabs Conversational AI."""
+    async with httpx.AsyncClient(timeout=15) as client:
+        response = await client.get(f"{BASE_URL}/convai/phone-numbers", headers=_headers())
+    if response.is_error:
+        _raise_upstream_error(response)
+    numbers = response.json()
+    return {
+        "phone_numbers": numbers if isinstance(numbers, list) else [],
+        "configured": bool(isinstance(numbers, list) and len(numbers) > 0),
+    }
+
+
 class DubbingRequest(BaseModel):
     source_url: str = Field(min_length=8, max_length=2000)
     source_language: Optional[str] = Field(default=None, max_length=20)

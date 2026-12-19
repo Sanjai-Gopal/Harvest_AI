@@ -48,6 +48,7 @@ export default function LoginPage() {
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [cognitoCfg, setCognitoCfg] = useState<{ domain: string; clientId: string } | null>(null);
   const [firebaseCfg, setFirebaseCfg] = useState<FirebaseCfg | null>(null);
+  const [smsProvider, setSmsProvider] = useState<string>("dev_local");
   const fbConfirmRef = useRef<ConfirmationResult | null>(null);
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
@@ -79,8 +80,10 @@ export default function LoginPage() {
       cognito_client_id?: string | null;
       firebase_enabled?: boolean;
       firebase_config?: FirebaseCfg | null;
+      sms_provider?: string;
     }>("/auth/providers")
       .then((p) => {
+        if (p.sms_provider) setSmsProvider(p.sms_provider);
         if (p.google_enabled && p.google_client_id) setGoogleClientId(p.google_client_id);
         if (p.cognito_enabled && p.cognito_domain && p.cognito_client_id) {
           setCognitoCfg({ domain: p.cognito_domain, clientId: p.cognito_client_id });
@@ -178,20 +181,40 @@ export default function LoginPage() {
     setError("");
     setOtpSent("");
     try {
-      if (firebaseCfg) {
+      if (firebaseCfg && smsProvider !== "twilio") {
         const fbApp = getApps().length ? getApps()[0] : initializeApp(firebaseCfg);
         const fbAuth = getAuth(fbApp);
-        if (!recaptchaRef.current) {
-          recaptchaRef.current = new RecaptchaVerifier(fbAuth, "firebase-recaptcha-container", { size: "invisible" });
+        if (recaptchaRef.current) {
+          try { recaptchaRef.current.clear(); } catch { /* ignore */ }
+          recaptchaRef.current = null;
         }
+        const recaptchaEl = document.getElementById("firebase-recaptcha-container");
+        if (recaptchaEl) recaptchaEl.innerHTML = "";
+        const slot = document.createElement("div");
+        recaptchaEl?.appendChild(slot);
+        recaptchaRef.current = new RecaptchaVerifier(fbAuth, slot, { size: "invisible" });
         const targetPhone = formatE164(phone);
-        const confirmation = await signInWithPhoneNumber(fbAuth, targetPhone, recaptchaRef.current);
-        fbConfirmRef.current = confirmation;
-        setOtpSent(`SMS OTP sent via Firebase to ${targetPhone}.`);
+        try {
+          const confirmation = await signInWithPhoneNumber(fbAuth, targetPhone, recaptchaRef.current);
+          fbConfirmRef.current = confirmation;
+          setOtpSent(`SMS OTP sent via Firebase to ${targetPhone}.`);
+        } catch (fbErr: any) {
+          if (String(fbErr?.code || fbErr?.message || "").includes("billing-not-enabled")) {
+            fbConfirmRef.current = null;
+            const res = await api<{ message: string; dev_otp?: string }>("/auth/phone/send-otp", {
+              method: "POST",
+              body: { phone: targetPhone },
+            });
+            setOtpSent(`${res.message} (Firebase live SMS requires Blaze; using free local OTP)`);
+            if (res.dev_otp) setOtp(res.dev_otp);
+          } else {
+            throw fbErr;
+          }
+        }
       } else {
         const res = await api<{ message: string; dev_otp?: string }>("/auth/phone/send-otp", {
           method: "POST",
-          body: { phone },
+          body: { phone: formatE164(phone) },
         });
         setOtpSent(res.message);
         if (res.dev_otp) setOtp(res.dev_otp);
@@ -224,7 +247,7 @@ export default function LoginPage() {
       } else {
         const res = await api<AuthResponse>("/auth/phone/verify-otp", {
           method: "POST",
-          body: { phone, otp, role },
+          body: { phone: formatE164(phone), otp, role },
         });
         const loggedIn = setSession(res);
         navigate(from ?? homeForRole(loggedIn.role), { replace: true });
@@ -324,7 +347,7 @@ export default function LoginPage() {
               {t("Email / Phone")}
             </button>
             <button type="button" onClick={() => setMode("otp")} className={mode === "otp" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>
-              {firebaseCfg ? "Phone OTP (Firebase)" : "Phone OTP"}
+              {smsProvider === "twilio" ? "Phone OTP (Twilio SMS)" : firebaseCfg ? "Phone OTP (Firebase)" : "Phone OTP"}
             </button>
             {firebaseCfg && (
               <button type="button" onClick={() => setMode("firebase_email")} className={mode === "firebase_email" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>

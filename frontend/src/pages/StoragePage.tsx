@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import MapView from "../components/MapView";
 import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatusBadge } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../lib/api";
@@ -174,6 +175,7 @@ export default function StoragePage() {
   const [actionError, setActionError] = useState("");
   const [busyBookingId, setBusyBookingId] = useState<number | null>(null);
   const [actionNotes, setActionNotes] = useState<Record<number, string>>({});
+  const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -437,12 +439,33 @@ export default function StoragePage() {
             </select>
           </div>
           <div className="flex items-end justify-between gap-3 sm:col-span-2 lg:col-span-3">
-            {activeFilters > 0 ? <button type="button" className="text-xs font-semibold text-forest-700 underline underline-offset-4" onClick={clearFilters}>Clear {activeFilters} filter{activeFilters === 1 ? "" : "s"}</button> : <span />}
+            <div className="flex items-center gap-3">
+              {activeFilters > 0 && <button type="button" className="text-xs font-semibold text-forest-700 underline underline-offset-4" onClick={clearFilters}>Clear {activeFilters} filter{activeFilters === 1 ? "" : "s"}</button>}
+              <button type="button" className="btn-secondary !px-3 !py-1.5 text-xs" onClick={() => setShowMap((v) => !v)}>
+                {showMap ? "Hide map" : "Show map view"}
+              </button>
+            </div>
             {facilities && !facilitiesLoading && <span className="text-sm text-stone-500" aria-live="polite">{facilities.total} facilit{facilities.total === 1 ? "y" : "ies"} found</span>}
           </div>
         </div>
         {cropsError && <div className="mt-3"><ErrorBanner message={`Crop filters are unavailable: ${cropsError}`} onRetry={() => setCropsReload((value) => value + 1)} /></div>}
       </section>
+
+      {showMap && facilities && facilities.items.length > 0 && (
+        <section aria-label="Storage facility map" className="mt-6">
+          <MapView
+            markers={facilities.items
+              .filter((f) => typeof f.latitude === "number" && typeof f.longitude === "number")
+              .map((f) => ({
+                id: f.id,
+                lat: Number(f.latitude),
+                lng: Number(f.longitude),
+                title: f.name,
+                subtitle: `${f.district || ""} · ${num(f.available_capacity_tonnes, 1)}t free`,
+              }))}
+          />
+        </section>
+      )}
 
       <section aria-label="Storage facilities" className="mt-8">
         {facilitiesLoading ? <Spinner label="Loading storage facilities…" /> : facilitiesError ? (
