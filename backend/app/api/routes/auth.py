@@ -497,9 +497,8 @@ def verify_phone_otp(payload: PhoneOtpVerifyRequest, request: Request, db: Sessi
 
     _PHONE_OTP_STORE.pop(phone, None)
 
-    requested_role = payload.role.strip().lower()
-    if requested_role not in SELF_REGISTER_ROLES:
-        requested_role = "farmer"
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
 
     user = db.query(User).filter(User.phone == phone).first()
     if not user:
@@ -585,9 +584,8 @@ def cognito_exchange(payload: CognitoExchangeRequest, request: Request, db: Sess
     if not email and not phone:
         raise HTTPException(status_code=400, detail="Cognito profile has neither email nor phone_number.")
 
-    requested_role = payload.role.strip().lower()
-    if requested_role not in SELF_REGISTER_ROLES:
-        requested_role = "farmer"
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
 
     user = None
     if email:
@@ -658,9 +656,8 @@ def firebase_phone_sign_in(payload: FirebasePhoneAuthRequest, request: Request, 
         raise HTTPException(status_code=400, detail="Firebase account does not contain a verified phone number.")
     phone = _normalize_phone(raw_phone)
 
-    requested_role = payload.role.strip().lower()
-    if requested_role not in SELF_REGISTER_ROLES:
-        requested_role = "farmer"
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
 
     user = db.query(User).filter(User.phone == phone).first()
     if not user:
@@ -726,12 +723,18 @@ def firebase_email_sign_in(payload: FirebaseEmailAuthRequest, request: Request, 
     if not email:
         raise HTTPException(status_code=400, detail="Firebase account does not contain an email address.")
 
-    requested_role = payload.role.strip().lower()
-    if requested_role not in SELF_REGISTER_ROLES:
-        requested_role = "farmer"
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
 
     user = db.query(User).filter(User.email == email).first()
     if not user:
+        if not payload.allow_signup:
+            raise HTTPException(
+                status_code=404,
+                detail="No HarvestAI account found for this email. Please create an account and choose your role first.",
+            )
+        if explicit_role and explicit_role not in SELF_REGISTER_ROLES:
+            raise HTTPException(status_code=400, detail="Invalid role")
         role = db.query(Role).filter(Role.name == requested_role).first()
         if not role:
             raise HTTPException(status_code=400, detail="Invalid role")
@@ -753,7 +756,7 @@ def firebase_email_sign_in(payload: FirebaseEmailAuthRequest, request: Request, 
         audit(db, user, "user_registered_firebase_email", "user", user.id, f"Role: {requested_role}", client_ip(request))
         db.commit()
     else:
-        if user.role_name != requested_role:
+        if explicit_role and user.role_name != requested_role:
             raise HTTPException(
                 status_code=409,
                 detail=f"This email is already registered as '{user.role_name}'. One account cannot hold multiple roles.",
@@ -793,12 +796,18 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, db: Session = D
     if not email or info.get("email_verified") not in {"true", True}:
         raise HTTPException(status_code=401, detail="Google account email is not verified.")
 
-    requested_role = payload.role.strip().lower()
-    if requested_role not in SELF_REGISTER_ROLES:
-        requested_role = "farmer"
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else ""
 
     user = db.query(User).filter(User.email == email).first()
     if not user:
+        if not payload.allow_signup:
+            raise HTTPException(
+                status_code=404,
+                detail="No HarvestAI account found for this Google email. Please create an account and choose your role first.",
+            )
+        if not requested_role:
+            raise HTTPException(status_code=400, detail="Please select an account role before signing up.")
         role = db.query(Role).filter(Role.name == requested_role).first()
         if not role:
             raise HTTPException(status_code=400, detail="Invalid role")
@@ -820,7 +829,7 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, db: Session = D
         audit(db, user, "user_registered_google", "user", user.id, f"Role: {requested_role}", client_ip(request))
         db.commit()
     else:
-        if user.role_name != requested_role:
+        if explicit_role and user.role_name != requested_role:
             raise HTTPException(
                 status_code=409,
                 detail=f"This Google account is already registered as '{user.role_name}'. One account cannot hold multiple roles.",

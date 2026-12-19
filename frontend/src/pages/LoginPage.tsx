@@ -55,7 +55,7 @@ export default function LoginPage() {
           try {
             const auth = await api<AuthResponse>("/auth/google", {
               method: "POST",
-              body: { id_token: response.credential, role: "farmer" },
+              body: { id_token: response.credential, allow_signup: false },
             });
             const u = setSession(auth);
             navigate(from ?? homeForRole(u.role), { replace: true });
@@ -109,27 +109,17 @@ export default function LoginPage() {
           <div>
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-forest-100 text-forest-800 shadow-inner">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M5 19c0-8 5-13 14-14 0 9-4 14-11 14H5Z" />
-                  <path d="M5 19c3-4 6-7 10-9" />
-                </svg>
-              </span>
+              <img
+                src="/images/harvestai-logo.jpg"
+                alt="HarvestAI"
+                className="h-11 w-11 rounded-2xl object-cover shadow-sm ring-1 ring-forest-900/10"
+              />
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-700">
                 {t("Welcome back")}
               </p>
             </div>
             <span className="rounded-full border border-forest-200 bg-forest-50 px-3 py-1 text-[11px] font-semibold text-forest-800">
-              {t("HarvestAI Workspace")}
+              {t("Secure Sign In")}
             </span>
           </div>
 
@@ -137,7 +127,7 @@ export default function LoginPage() {
             {t("Log in to HarvestAI")}
           </h1>
           <p className="mt-2.5 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
-            {t("Sign in to access your HarvestAI workspace.")}
+            {t("Sign in to your HarvestAI account.")}
           </p>
 
           {from && (
@@ -301,26 +291,21 @@ export default function LoginPage() {
           <section
             aria-labelledby="login-story-title"
             className="relative isolate flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-9 lg:px-10"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 85% 12%, rgba(166, 199, 133, 0.24), transparent 42%), radial-gradient(circle at 12% 88%, rgba(74, 140, 92, 0.22), transparent 45%), linear-gradient(145deg, #0d2117 0%, #163826 52%, #1f4b33 100%)",
-            }}
           >
-            <svg
+            <img
+              src="/images/farmer-paddy-walk.jpg"
+              alt="Farmer walking through lush green paddy fields"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
+            />
+            <div
               aria-hidden="true"
-              viewBox="0 0 720 280"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-48 w-full opacity-25 sm:h-56"
-              preserveAspectRatio="xMidYMax slice"
-            >
-              <path d="M0 190c112-46 225-15 335 15s238-55 385-15v90H0Z" fill="#52824b" />
-              <path d="M0 225c120-38 230 30 360 12s224-44 360-8v51H0Z" fill="#7ba664" />
-              <path d="M-20 255c118-55 253-55 397-15s252 35 372-6" fill="none" stroke="#d7e5b3" strokeWidth="1.5" />
-            </svg>
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/75 to-forest-950/45"
+            />
 
             <div className="relative">
               <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
-                {t("The rescue workflow")}
+                {t("Farm-to-Market Platform")}
               </p>
               <h2 id="login-story-title" className="mt-5 max-w-lg text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                 {t("From farm surplus to profitable sales.")}

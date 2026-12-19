@@ -78,7 +78,7 @@ export default function RegisterPage() {
           try {
             const auth = await api<AuthResponse>("/auth/google", {
               method: "POST",
-              body: { id_token: response.credential, role, preferred_language: language },
+              body: { id_token: response.credential, role, preferred_language: language, allow_signup: true },
             });
             const u = setSession(auth);
             navigate(homeForRole(u.role), { replace: true });

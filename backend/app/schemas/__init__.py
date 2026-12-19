@@ -118,8 +118,9 @@ class PhoneOtpVerifyRequest(BaseModel):
 
 class GoogleAuthRequest(BaseModel):
     id_token: str = Field(min_length=10)
-    role: str = "farmer"
-    preferred_language: Literal["en", "ta", "hi"] = "en"
+    role: Optional[str] = None
+    preferred_language: Literal["en", "ta", "hi", "bn"] = "en"
+    allow_signup: bool = True
 
 
 class CognitoExchangeRequest(BaseModel):
@@ -139,8 +140,9 @@ class FirebasePhoneAuthRequest(BaseModel):
 class FirebaseEmailAuthRequest(BaseModel):
     id_token: str = Field(min_length=10)
     full_name: str = ""
-    role: str = "farmer"
+    role: Optional[str] = None
     preferred_language: Literal["en", "ta", "hi"] = "en"
+    allow_signup: bool = True
 
 
 class ForgotPasswordRequest(BaseModel):
