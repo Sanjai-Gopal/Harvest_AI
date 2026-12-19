@@ -186,26 +186,55 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("Create your account")}</p>
-      <h1 className="mt-2 text-3xl text-forest-950 sm:text-4xl">{t("Join HarvestAI")}</h1>
-      <p className="mt-2 max-w-2xl text-sm text-stone-600">
-        {t("One account per person. Your role decides which workspace you get — farmers list produce, buyers discover and request it.")}
-      </p>
-
-      <form onSubmit={submit} className="card mt-8 space-y-6 p-6 sm:p-8" noValidate>
-        <div>
-          <label className="label" htmlFor="reg-role">
-            {t("I am registering as")}
-          </label>
-          <select id="reg-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-            {ROLE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {t(opt.label)}
-              </option>
-            ))}
-          </select>
+    <div className="relative isolate overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top_left,rgba(47,99,61,0.10),transparent_58%)]"
+      />
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <div className="max-w-2xl">
+          <p className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-forest-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-forest-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-forest-600" />
+            {t("Create your account")}
+          </p>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-forest-950 sm:text-4xl">
+            {t("Join HarvestAI")}
+          </h1>
+          <p className="mt-2.5 text-sm leading-6 text-stone-600 sm:text-base">
+            {t("One account per person. Your role decides which workspace you get — farmers list produce, buyers discover and request it.")}
+          </p>
         </div>
+
+        <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:gap-8">
+          <form onSubmit={submit} className="space-y-6 rounded-[1.75rem] border border-stone-200/80 bg-white/95 p-6 shadow-[0_20px_60px_-32px_rgba(13,28,18,0.22)] sm:p-8" noValidate>
+            <div>
+              <label className="label" htmlFor="reg-role">
+                {t("I am registering as")}
+              </label>
+              <select id="reg-role" className="input !h-12 font-medium" value={role} onChange={(e) => setRole(e.target.value)}>
+                {ROLE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.label)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {googleClientId && (
+              <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 p-4">
+                <p className="mb-2.5 text-xs font-semibold text-forest-900">
+                  Instant sign-up with Google (uses your selected role above)
+                </p>
+                <div ref={googleBtnRef} />
+                <div className="relative mt-4 flex items-center">
+                  <div className="flex-grow border-t border-stone-200" />
+                  <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-stone-400">
+                    Or register with email
+                  </span>
+                  <div className="flex-grow border-t border-stone-200" />
+                </div>
+              </div>
+            )}
 
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-sm font-bold text-forest-900">{t("Account details")}</legend>
@@ -370,27 +399,94 @@ export default function RegisterPage() {
           </fieldset>
         )}
 
-        {error && <ErrorBanner message={error} />}
+            {error && <ErrorBanner message={error} />}
 
-        {googleClientId && (
-          <div className="border-t border-stone-100 pt-5">
-            <p className="mb-2 text-xs font-medium text-stone-600">Or sign up instantly with Google (uses your selected role above):</p>
-            <div ref={googleBtnRef} />
-          </div>
-        )}
+            <div className="flex flex-col-reverse gap-3 border-t border-stone-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-stone-600">
+                {t("Already have an account?")}{" "}
+                <Link to="/login" className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4 transition hover:text-forest-950">
+                  {t("Log in")}
+                </Link>
+              </p>
+              <button type="submit" className="btn-primary min-h-11 !rounded-xl px-6" disabled={busy}>
+                {busy ? t("Creating account…") : t("Create account")}
+              </button>
+            </div>
+          </form>
 
-        <div className="flex flex-col-reverse gap-3 border-t border-stone-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-stone-600">
-            {t("Already have an account?")}{" "}
-            <Link to="/login" className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4">
-              {t("Log in")}
-            </Link>
-          </p>
-          <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? t("Creating account…") : t("Create account")}
-          </button>
+          <aside
+            aria-label="Workspace preview"
+            className="relative isolate overflow-hidden rounded-[1.75rem] bg-forest-950 p-6 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:p-7 lg:sticky lg:top-24"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 85% 15%, rgba(166, 199, 133, 0.24), transparent 45%), linear-gradient(150deg, #0d2117 0%, #163826 55%, #1f4b33 100%)",
+            }}
+          >
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100">
+              <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
+              Your workspace
+            </p>
+            <h2 className="mt-4 text-xl font-bold tracking-tight text-white">
+              {isSeller
+                ? "Farmer & FPO Workspace"
+                : isBuyer
+                  ? "Buyer & Procurement Desk"
+                  : isStorageProvider
+                    ? "Cold Storage & Warehouse Desk"
+                    : "Fleet & Transport Dispatch"}
+            </h2>
+            <p className="mt-2 text-xs leading-5 text-forest-100/80">
+              {isSeller
+                ? "List harvest lots, publish urgent surplus alerts, and review AI-ranked buyer matches before spoilage."
+                : isBuyer
+                  ? "Browse verified farm lots, compare regional mandi prices, send purchase requests, and track deliveries."
+                  : isStorageProvider
+                    ? "Publish facility capacity, manage crop-safe temperature slots, and accept farmer storage bookings."
+                    : "Register refrigerated or standard vehicles, quote per-km rates, and update live delivery tracking."}
+            </p>
+
+            <ul className="mt-5 space-y-2.5">
+              {(isSeller
+                ? [
+                    "Publish produce & urgent surplus lots",
+                    "AI Price Intelligence & selling advice",
+                    "Explainable buyer ranking & direct orders",
+                    "Book nearby cold storage & transport",
+                  ]
+                : isBuyer
+                  ? [
+                      "Filter verified produce & surplus deals",
+                      "Compare market-to-market crop prices",
+                      "Bulk purchase requests & order tracking",
+                      "Direct coordination with FPOs & farmers",
+                    ]
+                  : isStorageProvider
+                    ? [
+                        "List cold & ambient storage capacity",
+                        "Approve or decline farmer bookings",
+                        "Track utilization & facility revenue",
+                        "Integrated map discovery for growers",
+                      ]
+                    : [
+                        "Register trucks, tempos & reefers",
+                        "Transparent per-km & minimum quotes",
+                        "Accept dispatch requests & update status",
+                        "Live route & delivery status tracking",
+                      ]
+              ).map((item) => (
+                <li key={item} className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2.5 text-xs text-white/95">
+                  <span className="mt-0.5 text-lime-300">✓</span>
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 border-t border-white/10 pt-4 text-[11px] text-forest-200/80">
+              Strict 1-role-per-account isolation ensures every dashboard shows only tools authorized for your role.
+            </div>
+          </aside>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

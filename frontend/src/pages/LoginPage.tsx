@@ -179,51 +179,73 @@ export default function LoginPage() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top_left,rgba(47,99,61,0.10),transparent_58%)]"
       />
-      <div className="mx-auto grid max-w-7xl items-start gap-5 px-4 py-7 sm:px-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-7 lg:px-8 lg:py-10">
+      <div className="mx-auto grid max-w-7xl items-stretch gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-8 lg:px-8 lg:py-12">
         <section
           aria-labelledby="login-title"
-          className="rounded-[1.75rem] border border-stone-200/80 bg-white/95 p-6 shadow-[0_20px_60px_-32px_rgba(13,28,18,0.28)] sm:p-8 lg:p-10"
+          className="flex flex-col justify-between rounded-[1.75rem] border border-stone-200/80 bg-white/95 p-6 shadow-[0_20px_60px_-32px_rgba(13,28,18,0.28)] sm:p-8 lg:p-10"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-forest-100 text-forest-800">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 19c0-8 5-13 14-14 0 9-4 14-11 14H5Z" />
-                <path d="M5 19c3-4 6-7 10-9" />
-              </svg>
+          <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-forest-100 text-forest-800 shadow-inner">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 19c0-8 5-13 14-14 0 9-4 14-11 14H5Z" />
+                  <path d="M5 19c3-4 6-7 10-9" />
+                </svg>
+              </span>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-700">
+                {t("Welcome back")}
+              </p>
+            </div>
+            <span className="rounded-full border border-forest-200 bg-forest-50 px-3 py-1 text-[11px] font-semibold text-forest-800">
+              HarvestAI Workspace
             </span>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-700">
-              {t("Welcome back")}
-            </p>
           </div>
 
-          <h1 id="login-title" className="mt-7 text-3xl font-bold tracking-tight text-forest-950 sm:text-4xl">
+          <h1 id="login-title" className="mt-6 text-3xl font-bold tracking-tight text-forest-950 sm:text-4xl">
             {t("Log in to HarvestAI")}
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
+          <p className="mt-2.5 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
             {DEMO_TOOLS_ENABLED
               ? t("Use your account, or pick a demo role to explore the workflow.")
               : t("Sign in to access your HarvestAI workspace.")}
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setMode("password")} className={mode === "password" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>
-              {t("Email")}
-            </button>
-            {firebaseCfg && (
-              <button type="button" onClick={() => setMode("firebase_email")} className={mode === "firebase_email" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>
+          {firebaseCfg && (
+            <div className="mt-5 inline-flex rounded-xl bg-stone-100 p-1">
+              <button
+                type="button"
+                onClick={() => setMode("password")}
+                className={
+                  mode === "password"
+                    ? "rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-forest-950 shadow-sm transition"
+                    : "rounded-lg px-3.5 py-1.5 text-xs font-medium text-stone-600 transition hover:text-forest-900"
+                }
+              >
+                {t("Email")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("firebase_email")}
+                className={
+                  mode === "firebase_email"
+                    ? "rounded-lg bg-white px-3.5 py-1.5 text-xs font-semibold text-forest-950 shadow-sm transition"
+                    : "rounded-lg px-3.5 py-1.5 text-xs font-medium text-stone-600 transition hover:text-forest-900"
+                }
+              >
                 Firebase Email
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {from && (
             <p className="mt-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">
@@ -301,10 +323,15 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="label" htmlFor="login-password">
-                {t("Password")}
-              </label>
-              <div className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <label className="label !mb-0" htmlFor="login-password">
+                  {t("Password")}
+                </label>
+                <Link to="/forgot-password" className="text-xs font-semibold text-forest-700 transition hover:text-forest-950 hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
+              <div className="relative mt-1.5">
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
@@ -386,58 +413,57 @@ export default function LoginPage() {
           )}
 
           {googleClientId && (
-            <div className="mt-5 space-y-3 border-t border-stone-100 pt-4">
-              <div>
-                <p className="mb-2 text-xs text-stone-500">Or continue with Google:</p>
+            <div className="mt-6">
+              <div className="relative flex items-center py-2">
+                <div className="flex-grow border-t border-stone-200" />
+                <span className="mx-3 shrink-0 text-xs font-medium text-stone-400">Or continue with</span>
+                <div className="flex-grow border-t border-stone-200" />
+              </div>
+              <div className="mt-3 flex justify-center">
                 <div ref={googleBtnRef} />
               </div>
             </div>
           )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600">
-            <span>
-              {t("New to HarvestAI?")}{" "}
-              <Link
-                to="/register"
-                className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4 transition hover:text-forest-950"
-              >
-                {t("Create an account")}
-              </Link>
-            </span>
-            <Link to="/forgot-password" className="text-xs font-medium text-stone-500 hover:text-forest-700">
-              Forgot password?
-            </Link>
           </div>
-          <p className="mt-5 border-t border-stone-100 pt-4 text-xs leading-5 text-stone-500">
-            {t("Language preferences are saved on this device.")}
-          </p>
+
+          <div className="mt-7 border-t border-stone-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600">
+              <span>
+                {t("New to HarvestAI?")}{" "}
+                <Link
+                  to="/register"
+                  className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4 transition hover:text-forest-950"
+                >
+                  {t("Create an account")}
+                </Link>
+              </span>
+              <span className="text-xs text-stone-400">{t("Language preferences are saved on this device.")}</span>
+            </div>
+          </div>
         </section>
 
-        <div className="grid gap-5">
+        <div className="flex flex-col gap-5">
           <section
             aria-labelledby="login-story-title"
-            className="relative isolate overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-8 lg:px-9"
+            className="relative isolate flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-9 lg:px-10"
             style={{
               backgroundImage:
-                "radial-gradient(circle at 82% 10%, rgba(166, 199, 133, 0.3), transparent 34%), linear-gradient(135deg, #10251a 0%, #173b28 54%, #244b34 100%)",
+                "radial-gradient(circle at 85% 12%, rgba(166, 199, 133, 0.24), transparent 42%), radial-gradient(circle at 12% 88%, rgba(74, 140, 92, 0.22), transparent 45%), linear-gradient(145deg, #0d2117 0%, #163826 52%, #1f4b33 100%)",
             }}
           >
             <svg
               aria-hidden="true"
-              viewBox="0 0 720 320"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-56 w-full opacity-35 sm:h-64"
+              viewBox="0 0 720 280"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-48 w-full opacity-25 sm:h-56"
               preserveAspectRatio="xMidYMax slice"
             >
-              <circle cx="585" cy="60" r="35" fill="#d8e6ad" />
-              <path d="M0 227c112-52 225-19 335 13s238-61 385-17v97H0Z" fill="#6b9b61" />
-              <path d="M0 257c120-42 230 36 360 15s224-51 360-10v58H0Z" fill="#91b676" />
-              <path d="M-20 312c118-70 253-71 397-21s252 42 372-8" fill="none" stroke="#d7e5b3" strokeWidth="2" />
-              <path d="M-20 287c118-70 253-71 397-21s252 42 372-8" fill="none" stroke="#d7e5b3" strokeWidth="2" />
-              <path d="M-20 262c118-70 253-71 397-21s252 42 372-8" fill="none" stroke="#d7e5b3" strokeWidth="2" />
+              <path d="M0 190c112-46 225-15 335 15s238-55 385-15v90H0Z" fill="#52824b" />
+              <path d="M0 225c120-38 230 30 360 12s224-44 360-8v51H0Z" fill="#7ba664" />
+              <path d="M-20 255c118-55 253-55 397-15s252 35 372-6" fill="none" stroke="#d7e5b3" strokeWidth="1.5" />
             </svg>
 
             <div className="relative">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
                 {t("The rescue workflow")}
               </p>
@@ -448,17 +474,42 @@ export default function LoginPage() {
                 {t("A connected marketplace for growers, buyers and providers.")}
               </p>
 
-              <ul className="mt-7 grid gap-2 sm:grid-cols-3">
+              <ul className="mt-7 grid gap-2.5 sm:grid-cols-3">
                 {["List the surplus lot", "See ranked, explained buyers", "Sell before it spoils"].map((item, index) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.07] px-3 py-3 text-xs font-medium leading-5 text-white/95 backdrop-blur-sm"
+                    className="flex flex-col justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.08] p-3.5 text-xs font-medium leading-5 text-white/95 backdrop-blur-sm"
                   >
-                    <span className="mt-0.5 font-bold text-lime-200">0{index + 1}</span>
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-lime-300/20 text-[11px] font-bold text-lime-200">
+                      0{index + 1}
+                    </span>
                     <span>{t(item)}</span>
                   </li>
                 ))}
               </ul>
+            </div>
+
+            <div className="relative mt-8 space-y-4 border-t border-white/10 pt-6">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { title: "AI Price Intelligence", desc: "Agmarknet & eNAM trends with forecast ranges" },
+                  { title: "Explainable Matching", desc: "Transparent buyer scoring by distance & price" },
+                  { title: "Cold Storage & Fleet", desc: "Reserve nearby storage & track deliveries live" },
+                  { title: "Strict Role Workspaces", desc: "Dedicated dashboards for every supply-chain role" },
+                ].map((feat) => (
+                  <div
+                    key={feat.title}
+                    className="rounded-xl border border-white/10 bg-black/15 px-3.5 py-3 backdrop-blur-sm"
+                  >
+                    <p className="text-xs font-semibold text-lime-200">{feat.title}</p>
+                    <p className="mt-0.5 text-[11px] leading-4 text-forest-100/80">{feat.desc}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-forest-200/80">
+                <span>English · தமிழ் · हिन्दी</span>
+                <span>Role-based access · Verified sessions</span>
+              </div>
             </div>
           </section>
 
