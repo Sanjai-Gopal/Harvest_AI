@@ -8,12 +8,11 @@ import VoiceAgentWidget from "./VoiceAgentWidget";
 
 function LeafLogo() {
   return (
-    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-700 text-cream-50 shadow-sm">
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M5 19c0-8 5-13 14-14 0 9-4 14-11 14H5Z" />
-        <path d="M5 19c3-4 6-7 10-9" />
-      </svg>
-    </span>
+    <img
+      src="/images/harvestai-logo-photo.webp"
+      alt="HarvestAI"
+      className="h-9 w-9 rounded-xl object-cover shadow-sm ring-1 ring-forest-900/10"
+    />
   );
 }
 
@@ -173,7 +172,7 @@ export default function Layout() {
               <>
                 <span className="h-5 w-px bg-stone-200" aria-hidden />
                 <div className="max-w-[136px] text-right leading-tight">
-                  <p className="truncate text-[13px] font-semibold text-forest-950">{user.full_name}</p>
+                  <p className="truncate text-[13px] font-semibold text-forest-950" data-no-translate="true">{user.full_name}</p>
                   <p className="truncate text-[10px] font-medium uppercase tracking-wider text-stone-500">{t(user.role_label)}</p>
                 </div>
                 <button
@@ -251,7 +250,7 @@ export default function Layout() {
               {user ? (
                 <>
                   <p className="text-sm text-stone-600">
-                    {t("Signed in as")} <span className="font-semibold text-forest-950">{user.full_name}</span> ({t(user.role_label)})
+                    {t("Signed in as")} <span className="font-semibold text-forest-950" data-no-translate="true">{user.full_name}</span> ({t(user.role_label)})
                   </p>
                   <button
                     type="button"
@@ -277,7 +276,7 @@ export default function Layout() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className={`flex-1 ${user ? "pb-20" : ""}`}>
         <Outlet />
       </main>
       {user && <VoiceAgentWidget />}

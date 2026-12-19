@@ -1,16 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { MapPin } from "lucide-react";
 import ListingCard from "../components/ListingCard";
 import { EmptyState, ErrorBanner, Spinner } from "../components/ui";
 import { api, errorMessage, qs } from "../lib/api";
+import { useI18n } from "../lib/i18n";
+import { detectCurrentLocation, loadSavedLocation, saveLocation } from "../lib/location";
 import type { Crop, Listing, Paginated } from "../types";
 
 export default function MarketplacePage() {
+  const { t } = useI18n();
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [cropId, setCropId] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [district, setDistrict] = useState("");
+  const [district, setDistrict] = useState(() => loadSavedLocation()?.district ?? "");
+  const [locBusy, setLocBusy] = useState(false);
+  const [locError, setLocError] = useState("");
   const [surplusOnly, setSurplusOnly] = useState(false);
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
@@ -35,7 +41,13 @@ export default function MarketplacePage() {
     return () => window.clearTimeout(timer);
   }, [qInput]);
 
+  const isSearchingWithoutLocation = Boolean((q || cropId || maxPrice || surplusOnly) && !district.trim());
+
   useEffect(() => {
+    if (isSearchingWithoutLocation) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setError("");
@@ -64,7 +76,7 @@ export default function MarketplacePage() {
     return () => {
       cancelled = true;
     };
-  }, [q, cropId, maxPrice, district, surplusOnly, sort, page, reloadKey]);
+  }, [q, cropId, maxPrice, district, surplusOnly, sort, page, reloadKey, isSearchingWithoutLocation]);
 
   const activeFilters = useMemo(
     () => [q, cropId, maxPrice, district, surplusOnly ? "surplus" : ""].filter(Boolean).length,
@@ -91,14 +103,14 @@ export default function MarketplacePage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">Marketplace</p>
-          <h1 className="mt-1 text-3xl text-forest-950 sm:text-4xl">Fresh produce, ready to move</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("Marketplace")}</p>
+          <h1 className="mt-1 text-3xl text-forest-950 sm:text-4xl">{t("Fresh produce, ready to move")}</h1>
           <p className="mt-2 max-w-2xl text-sm text-stone-600">
-            Browse available lots from farmers. Filter by crop, price, location or surplus status, then send a purchase request.
+            {t("Browse available lots from farmers. Filter by crop, price, location or surplus status, then send a purchase request.")}
           </p>
         </div>
         <Link to="/surplus" className="btn-amber w-fit">
-          View urgent surplus board →
+          {t("View urgent surplus board →")}
         </Link>
       </div>
 
@@ -156,16 +168,44 @@ export default function MarketplacePage() {
             />
           </div>
           <div className="lg:col-span-2">
-            <label className="label" htmlFor="f-district">
-              District
-            </label>
+            <div className="flex items-center justify-between gap-1">
+              <label className="label !mb-0" htmlFor="f-district">
+                Location (District) *
+              </label>
+              <button
+                type="button"
+                disabled={locBusy}
+                onClick={async () => {
+                  setLocBusy(true);
+                  setLocError("");
+                  try {
+                    const loc = await detectCurrentLocation();
+                    const resolved = loc.district || loc.village || loc.state;
+                    if (resolved) {
+                      setDistrict(resolved);
+                      setPage(1);
+                    }
+                  } catch (err) {
+                    setLocError(errorMessage(err));
+                  } finally {
+                    setLocBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-forest-700 hover:underline disabled:opacity-50"
+              >
+                <MapPin className="h-3 w-3" />
+                {locBusy ? "GPS…" : "Detect GPS"}
+              </button>
+            </div>
             <input
               id="f-district"
-              className="input"
+              className={`input mt-1.5 ${isSearchingWithoutLocation ? "!border-amber-500 ring-2 ring-amber-200" : ""}`}
               placeholder="e.g. Thanjavur"
               value={district}
               onChange={(e) => {
-                setDistrict(e.target.value);
+                const val = e.target.value;
+                setDistrict(val);
+                saveLocation({ ...loadSavedLocation(), district: val.trim() });
                 setPage(1);
               }}
             />
@@ -216,13 +256,47 @@ export default function MarketplacePage() {
             )}
           </div>
         </div>
+        {locError && (
+          <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {locError}
+          </p>
+        )}
+        {isSearchingWithoutLocation && (
+          <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+            <span>Location is compulsory when searching or filtering produce. Enter your district above or click Detect GPS.</span>
+            <button
+              type="button"
+              disabled={locBusy}
+              onClick={async () => {
+                setLocBusy(true);
+                setLocError("");
+                try {
+                  const loc = await detectCurrentLocation();
+                  const resolved = loc.district || loc.village || loc.state;
+                  if (resolved) {
+                    setDistrict(resolved);
+                    setPage(1);
+                  }
+                } catch (err) {
+                  setLocError(errorMessage(err));
+                } finally {
+                  setLocBusy(false);
+                }
+              }}
+              className="btn-secondary !px-2.5 !py-1 text-xs"
+            >
+              <MapPin className="h-3.5 w-3.5 text-forest-700" />
+              {locBusy ? "Detecting…" : "Detect GPS"}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Results */}
       <div className="mt-8">
         {loading && <Spinner label="Loading produce lots…" />}
         {!loading && error && <ErrorBanner message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
-        {!loading && !error && data && data.items.length === 0 && (
+        {!loading && !error && !isSearchingWithoutLocation && data && data.items.length === 0 && (
           <EmptyState
             title="No lots match these filters"
             hint="Try widening the search: clear filters, raise the maximum price, or search another district."

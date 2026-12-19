@@ -112,7 +112,7 @@ const translations: Record<Language, Record<string, string>> = {
     "Loading demo accounts…": "டெமோ கணக்குகள் ஏற்றப்படுகின்றன…",
     "Use account →": "கணக்கைப் பயன்படுத்து →",
     "Demo credentials": "டெமோ உள்நுழைவு விவரங்கள்",
-    "The rescue workflow": "மீட்பு செயல்முறை",
+    "Farm-to-Market Platform": "விவசாயம் முதல் சந்தை தளம்",
     "One vertical slice, proven end to end": "தொடக்கம் முதல் முடிவு வரை சரிபார்க்கப்பட்ட ஒருங்கிணைந்த செயல்முறை",
     "List the surplus lot": "உபரி விளைபொருளைப் பட்டியலிடுங்கள்",
     "See ranked, explained buyers": "தரவரிசைப்படுத்தப்பட்ட வாங்குபவர்களைக் காணுங்கள்",
@@ -167,6 +167,52 @@ const translations: Record<Language, Record<string, string>> = {
     "Spoilage Guard": "கெடுதல் பாதுகாப்பு",
     "ElevenLabs Studio": "குரல் உதவி மையம்",
     "AI & Tools": "AI & கருவிகள்",
+    "Transport network": "போக்குவரத்து வலையமைப்பு",
+    "Book a vehicle for the next viable route": "அடுத்த பயணத்திற்கு வாகனத்தை முன்பதிவு செய்யுங்கள்",
+    "Compare provider-listed vehicles, calculate an explainable distance-based estimate, and follow manually recorded pickup and delivery statuses. No live GPS tracking is claimed.": "சேவை வழங்குநர் வாகனங்களை ஒப்பிட்டு, தூர அடிப்படையிலான கட்டணத்தைக் கணக்கிட்டு, பதிவு செய்யப்பட்ட விநியோக நிலைகளைப் பின்தொடருங்கள்.",
+    "Provider dashboard": "சேவை வழங்குநர் பலகை",
+    "Provider": "சேவை வழங்குநர்",
+    "Company or service area": "நிறுவனம் அல்லது சேவைப் பகுதி",
+    "Service area": "சேவைப் பகுதி",
+    "Vehicle type": "வாகன வகை",
+    "Any type": "எந்த வகையும்",
+    "Truck": "லாரி",
+    "Mini truck": "மினி லாரி",
+    "Tempo": "டெம்போ",
+    "Refrigerated van": "குளிர்பதன வேன்",
+    "Pickup": "பிக்கப்",
+    "Minimum capacity (kg)": "குறைந்தபட்ச கொள்ளளவு (கிலோ)",
+    "Refrigeration": "குளிர்பதன வசதி",
+    "Any vehicle": "எந்த வாகனமும்",
+    "Refrigerated only": "குளிர்பதனம் மட்டும்",
+    "Non-refrigerated": "குளிர்பதனமற்றது",
+    "Loading transport providers…": "போக்குவரத்து வழங்குநர்கள் ஏற்றப்படுகிறார்கள்…",
+    "No providers match these filters": "இந்த வடிகட்டிகளுக்குப் பொருந்தும் வழங்குநர்கள் இல்லை",
+    "Try a different service area, vehicle type or capacity.": "வேறு சேவைப் பகுதி, வாகன வகை அல்லது கொள்ளளவை முயற்சிக்கவும்.",
+    "Service areas not listed": "சேவைப் பகுதிகள் பட்டியலிடப்படவில்லை",
+    "Rate": "கட்டணம்",
+    "Minimum": "குறைந்தபட்சம்",
+    "available vehicles": "கிடைக்கும் வாகனங்கள்",
+    "up to": "வரை",
+    "refrigerated": "குளிர்பதனம்",
+    "Select provider": "வழங்குநரைத் தேர்ந்தெடுக்கவும்",
+    "My transport bookings": "எனது போக்குவரத்து முன்பதிவுகள்",
+    "Delivery history is based on provider updates, not GPS.": "விநியோக வரலாறு சேவை வழங்குநர் புதுப்பிப்புகளின் அடிப்படையிலானது.",
+    "Refresh": "புதுப்பி",
+    "Loading your transport bookings…": "உங்கள் போக்குவரத்து முன்பதிவுகள் ஏற்றப்படுகின்றன…",
+    "No transport bookings yet": "இதுவரை போக்குவரத்து முன்பதிவுகள் இல்லை",
+    "Select a provider and calculate an estimate above.": "மேலே உள்ள வழங்குநரைத் தேர்ந்தெடுத்து கட்டணத்தைக் கணக்கிடுங்கள்.",
+    "Storage network": "சேமிப்பு வலையமைப்பு",
+    "Find space before quality deteriorates": "தரம் குறைவதற்கு முன் சேமிப்பிடம் கண்டறியுங்கள்",
+    "Discover provider-listed facilities, check crop and capacity compatibility, and request a database-backed storage booking. Prices are provider-configured estimates, not settled payments.": "சேவை வழங்குநர் சேமிப்புக் கிடங்குகளைக் கண்டறிந்து, பயிர் மற்றும் கொள்ளளவு பொருத்தத்தைச் சரிபார்த்து முன்பதிவு கோருங்கள்.",
+    "Fresh produce, ready to move": "புதிய விளைபொருட்கள், உடனடி விற்பனைக்குத் தயார்",
+    "Browse available lots from farmers. Filter by crop, price, location or surplus status, then send a purchase request.": "விவசாயிகளின் விளைபொருட்களைப் பார்வையிடுங்கள். பயிர், விலை, இடம் அல்லது உபரி நிலை அடிப்படையில் வடிகட்டி கொள்முதல் கோரிக்கை அனுப்புங்கள்.",
+    "View urgent surplus board →": "அவசர உபரி பலகையைப் பார்வையிடு →",
+    "Rescue board": "மீட்பு பலகை",
+    "Surplus produce that needs a buyer now": "இப்போதே வாங்குபவர் தேவைப்படும் உபரி விளைபொருள்",
+    "Time-critical lots flagged by farmers, with urgency dates, discounted prices and pickup locations. Buyers can claim an alert to notify the farmer directly.": "விவசாயிகள் குறித்த அவசர தொகுதிகள், தள்ளுபடி விலைகள் மற்றும் எடுத்துச் செல்லும் இடங்களுடன். வாங்குபவர்கள் நேரடியாக விவசாயிக்குத் தெரிவிக்கலாம்.",
+    "+ Post surplus alert": "+ உபரி எச்சரிக்கை பதிவிடு",
+    "Close form": "படிவத்தை மூடு",
     "Farmer workspace": "விவசாயி பணியிடம்",
     "FPO workspace": "FPO பணியிடம்",
     "Buyer workspace": "வாங்குபவர் பணியிடம்",
@@ -223,6 +269,30 @@ const translations: Record<Language, Record<string, string>> = {
     "Reserve nearby storage & track deliveries live": "அருகிலுள்ள சேமிப்பை முன்பதிவு செய்து விநியோகத்தைக் கண்காணிக்கவும்",
     "Strict Role Workspaces": "கண்டிப்பான பங்குப் பணியிடங்கள்",
     "Dedicated dashboards for every supply-chain role": "ஒவ்வொரு பங்கிற்கும் தனித்தனி பலகைகள்",
+    "Tools": "கருவிகள்",
+    "Storage workspace": "சேமிப்பு பணியிடம்",
+    "Transport workspace": "போக்குவரத்து பணியிடம்",
+    "Admin workspace": "நிர்வாகப் பணியிடம்",
+    "All data is backed by the live application database.": "அனைத்துத் தரவும் நேரடி தரவுத்தளத்தில் சேமிக்கப்படுகிறது.",
+    "View marketplace": "சந்தையைப் பார்வையிடு",
+    "Accept request": "கோரிக்கையை ஏற்றுக்கொள்",
+    "Reject": "நிராகரி",
+    "Filter": "வடிகட்டு",
+    "Search": "தேடு",
+    "Reset": "மீட்டமை",
+    "Save": "சேமி",
+    "Cancel": "ரத்து செய்",
+    "Delete": "நீக்கு",
+    "Edit": "திருத்து",
+    "Close": "மூடு",
+    "Submit": "சமர்ப்பி",
+    "Overview": "கண்ணோட்டம்",
+    "Notifications": "அறிவிப்புகள்",
+    "Verify profile": "சுயவிவரத்தைச் சரிபார்",
+    "All": "அனைத்தும்",
+    "Verified": "சரிபார்க்கப்பட்டது",
+    "Organic": "இயற்கை",
+    "Surplus": "உபரி",
   },
   hi: {
     "Language": "भाषा",
@@ -317,7 +387,7 @@ const translations: Record<Language, Record<string, string>> = {
     "Loading demo accounts…": "डेमो खाते लोड हो रहे हैं…",
     "Use account →": "खाता उपयोग करें →",
     "Demo credentials": "डेमो लॉगिन विवरण",
-    "The rescue workflow": "बचाव कार्यप्रणाली",
+    "Farm-to-Market Platform": "खेत से बाज़ार मंच",
     "One vertical slice, proven end to end": "शुरू से अंत तक परखी गई एकीकृत प्रक्रिया",
     "List the surplus lot": "अधिशेष उपज सूचीबद्ध करें",
     "See ranked, explained buyers": "क्रमबद्ध खरीदार और कारण देखें",
@@ -370,6 +440,52 @@ const translations: Record<Language, Record<string, string>> = {
     "Spoilage Guard": "खराबी सुरक्षा",
     "ElevenLabs Studio": "वॉइस असिस्टेंट",
     "AI & Tools": "AI और टूल्स",
+    "Transport network": "परिवहन नेटवर्क",
+    "Book a vehicle for the next viable route": "अगले मार्ग के लिए वाहन बुक करें",
+    "Compare provider-listed vehicles, calculate an explainable distance-based estimate, and follow manually recorded pickup and delivery statuses. No live GPS tracking is claimed.": "प्रदाता वाहनों की तुलना करें, दूरी-आधारित अनुमानित किराया निकालें और पिकअप व डिलीवरी स्थिति देखें।",
+    "Provider dashboard": "प्रदाता डैशबोर्ड",
+    "Provider": "प्रदाता",
+    "Company or service area": "कंपनी या सेवा क्षेत्र",
+    "Service area": "सेवा क्षेत्र",
+    "Vehicle type": "वाहन का प्रकार",
+    "Any type": "कोई भी प्रकार",
+    "Truck": "ट्रक",
+    "Mini truck": "मिनी ट्रक",
+    "Tempo": "टेम्पो",
+    "Refrigerated van": "रेफ्रिजरेटेड वैन",
+    "Pickup": "पिकअप",
+    "Minimum capacity (kg)": "न्यूनतम क्षमता (किग्रा)",
+    "Refrigeration": "रेफ्रिजरेशन",
+    "Any vehicle": "कोई भी वाहन",
+    "Refrigerated only": "केवल रेफ्रिजरेटेड",
+    "Non-refrigerated": "बिना रेफ्रिजरेशन",
+    "Loading transport providers…": "परिवहन प्रदाता लोड हो रहे हैं…",
+    "No providers match these filters": "इन फ़िल्टर से कोई प्रदाता मेल नहीं खाता",
+    "Try a different service area, vehicle type or capacity.": "कोई अलग सेवा क्षेत्र, वाहन प्रकार या क्षमता आज़माएँ।",
+    "Service areas not listed": "सेवा क्षेत्र सूचीबद्ध नहीं हैं",
+    "Rate": "दर",
+    "Minimum": "न्यूनतम",
+    "available vehicles": "उपलब्ध वाहन",
+    "up to": "तक",
+    "refrigerated": "रेफ्रिजरेटेड",
+    "Select provider": "प्रदाता चुनें",
+    "My transport bookings": "मेरी परिवहन बुकिंग",
+    "Delivery history is based on provider updates, not GPS.": "डिलीवरी इतिहास प्रदाता के अपडेट पर आधारित है।",
+    "Refresh": "रीफ़्रेश",
+    "Loading your transport bookings…": "आपकी परिवहन बुकिंग लोड हो रही हैं…",
+    "No transport bookings yet": "अभी तक कोई परिवहन बुकिंग नहीं",
+    "Select a provider and calculate an estimate above.": "ऊपर किसी प्रदाता को चुनें और अनुमानित किराया निकालें।",
+    "Storage network": "भंडारण नेटवर्क",
+    "Find space before quality deteriorates": "गुणवत्ता खराब होने से पहले भंडारण खोजें",
+    "Discover provider-listed facilities, check crop and capacity compatibility, and request a database-backed storage booking. Prices are provider-configured estimates, not settled payments.": "प्रदाता भंडारण केंद्र खोजें, फ़सल और क्षमता की अनुकूलता जाँचें और बुकिंग का अनुरोध करें।",
+    "Fresh produce, ready to move": "ताज़ा उपज, तुरंत बिक्री के लिए तैयार",
+    "Browse available lots from farmers. Filter by crop, price, location or surplus status, then send a purchase request.": "किसानों से उपलब्ध खेप देखें। फ़सल, मूल्य, स्थान या अधिशेष स्थिति के अनुसार फ़िल्टर करें और खरीद अनुरोध भेजें।",
+    "View urgent surplus board →": "तत्काल अधिशेष बोर्ड देखें →",
+    "Rescue board": "बचाव बोर्ड",
+    "Surplus produce that needs a buyer now": "अधिशेष उपज जिसे अभी खरीदार की ज़रूरत है",
+    "Time-critical lots flagged by farmers, with urgency dates, discounted prices and pickup locations. Buyers can claim an alert to notify the farmer directly.": "किसानों द्वारा चिह्नित समय-संवेदनशील खेप, छूट वाले मूल्य और पिकअप स्थान के साथ। खरीदार सीधे किसान को सूचित कर सकते हैं।",
+    "+ Post surplus alert": "+ अधिशेष अलर्ट पोस्ट करें",
+    "Close form": "फ़ॉर्म बंद करें",
     "Farmer workspace": "किसान कार्यक्षेत्र",
     "FPO workspace": "FPO कार्यक्षेत्र",
     "Buyer workspace": "खरीदार कार्यक्षेत्र",
@@ -426,6 +542,30 @@ const translations: Record<Language, Record<string, string>> = {
     "Reserve nearby storage & track deliveries live": "नज़दीकी स्टोरेज बुक करें और डिलीवरी लाइव ट्रैक करें",
     "Strict Role Workspaces": "सख्त भूमिका कार्यक्षेत्र",
     "Dedicated dashboards for every supply-chain role": "हर आपूर्ति श्रृंखला भूमिका के लिए समर्पित डैशबोर्ड",
+    "Tools": "टूल्स",
+    "Storage workspace": "भंडारण कार्यक्षेत्र",
+    "Transport workspace": "परिवहन कार्यक्षेत्र",
+    "Admin workspace": "प्रशासक कार्यक्षेत्र",
+    "All data is backed by the live application database.": "सभी डेटा लाइव एप्लिकेशन डेटाबेस से जुड़ा है।",
+    "View marketplace": "बाज़ार देखें",
+    "Accept request": "अनुरोध स्वीकार करें",
+    "Reject": "अस्वीकार करें",
+    "Filter": "फ़िल्टर",
+    "Search": "खोजें",
+    "Reset": "रीसेट",
+    "Save": "सहेजें",
+    "Cancel": "रद्द करें",
+    "Delete": "हटाएँ",
+    "Edit": "संपादित करें",
+    "Close": "बंद करें",
+    "Submit": "सबमिट करें",
+    "Overview": "सारांश",
+    "Notifications": "सूचनाएँ",
+    "Verify profile": "प्रोफ़ाइल सत्यापित करें",
+    "All": "सभी",
+    "Verified": "सत्यापित",
+    "Organic": "जैविक",
+    "Surplus": "अधिशेष",
   },
   bn: {
     "Language": "ভাষা",
@@ -520,7 +660,7 @@ const translations: Record<Language, Record<string, string>> = {
     "Loading demo accounts…": "ডেমো অ্যাকাউন্ট লোড হচ্ছে…",
     "Use account →": "অ্যাকাউন্ট ব্যবহার করুন →",
     "Demo credentials": "ডেমো লগইন তথ্য",
-    "The rescue workflow": "উদ্ধার কার্যপ্রবাহ",
+    "Farm-to-Market Platform": "খামার থেকে বাজার প্ল্যাটফর্ম",
     "One vertical slice, proven end to end": "শুরু থেকে শেষ পর্যন্ত যাচাই করা সমন্বিত কার্যপ্রবাহ",
     "List the surplus lot": "উদ্বৃত্ত পণ্য তালিকাভুক্ত করুন",
     "See ranked, explained buyers": "ক্রম ও কারণসহ ক্রেতাদের দেখুন",
@@ -573,6 +713,52 @@ const translations: Record<Language, Record<string, string>> = {
     "Spoilage Guard": "পচন সুরক্ষা",
     "ElevenLabs Studio": "ভয়েস সহকারী",
     "AI & Tools": "AI ও টুলস",
+    "Transport network": "পরিবহন নেটওয়ার্ক",
+    "Book a vehicle for the next viable route": "পরবর্তী রুটের জন্য যানবাহন বুক করুন",
+    "Compare provider-listed vehicles, calculate an explainable distance-based estimate, and follow manually recorded pickup and delivery statuses. No live GPS tracking is claimed.": "প্রদানকারীদের যানবাহন তুলনা করুন, দূরত্ব-ভিত্তিক ভাড়া হিসাব করুন এবং পিকআপ ও ডেলিভারির অবস্থা দেখুন।",
+    "Provider dashboard": "প্রদানকারী ড্যাশবোর্ড",
+    "Provider": "প্রদানকারী",
+    "Company or service area": "প্রতিষ্ঠান বা সেবা এলাকা",
+    "Service area": "সেবা এলাকা",
+    "Vehicle type": "যানবাহনের ধরন",
+    "Any type": "যেকোনো ধরন",
+    "Truck": "ট্রাক",
+    "Mini truck": "মিনি ট্রাক",
+    "Tempo": "টেম্পো",
+    "Refrigerated van": "রেফ্রিজারেটেড ভ্যান",
+    "Pickup": "পিকআপ",
+    "Minimum capacity (kg)": "সর্বনিম্ন ধারণক্ষমতা (কেজি)",
+    "Refrigeration": "রেফ্রিজারেশন",
+    "Any vehicle": "যেকোনো যানবাহন",
+    "Refrigerated only": "শুধুমাত্র রেফ্রিজারেটেড",
+    "Non-refrigerated": "নন-রেফ্রিজারেটেড",
+    "Loading transport providers…": "পরিবহন প্রদানকারী লোড হচ্ছে…",
+    "No providers match these filters": "এই ফিল্টারে কোনো প্রদানকারী মেলেনি",
+    "Try a different service area, vehicle type or capacity.": "অন্য সেবা এলাকা, যানবাহনের ধরন বা ধারণক্ষমতা চেষ্টা করুন।",
+    "Service areas not listed": "সেবা এলাকা তালিকাভুক্ত নয়",
+    "Rate": "হার",
+    "Minimum": "সর্বনিম্ন",
+    "available vehicles": "উপলব্ধ যানবাহন",
+    "up to": "পর্যন্ত",
+    "refrigerated": "রেফ্রিজারেটেড",
+    "Select provider": "প্রদানকারী নির্বাচন করুন",
+    "My transport bookings": "আমার পরিবহন বুকিং",
+    "Delivery history is based on provider updates, not GPS.": "ডেলিভারির ইতিহাস প্রদানকারীর আপডেটের ওপর ভিত্তি করে তৈরি।",
+    "Refresh": "রিফ্রেশ",
+    "Loading your transport bookings…": "আপনার পরিবহন বুকিং লোড হচ্ছে…",
+    "No transport bookings yet": "এখনো কোনো পরিবহন বুকিং নেই",
+    "Select a provider and calculate an estimate above.": "উপরে একটি প্রদানকারী নির্বাচন করে ভাড়া হিসাব করুন।",
+    "Storage network": "সংরক্ষণ নেটওয়ার্ক",
+    "Find space before quality deteriorates": "গুণমান নষ্ট হওয়ার আগে সংরক্ষণ স্থান খুঁজুন",
+    "Discover provider-listed facilities, check crop and capacity compatibility, and request a database-backed storage booking. Prices are provider-configured estimates, not settled payments.": "সংরক্ষণ কেন্দ্র খুঁজুন, ফসল ও ধারণক্ষমতার সামঞ্জস্য যাচাই করুন এবং বুকিংয়ের অনুরোধ পাঠান।",
+    "Fresh produce, ready to move": "তাজা ফসল, বিক্রির জন্য প্রস্তুত",
+    "Browse available lots from farmers. Filter by crop, price, location or surplus status, then send a purchase request.": "কৃষকদের ফসল দেখুন। ফসল, দাম, স্থান বা উদ্বৃত্ত অবস্থা অনুযায়ী খুঁজুন এবং ক্রয়ের অনুরোধ পাঠান।",
+    "View urgent surplus board →": "জরুরি উদ্বৃত্ত বোর্ড দেখুন →",
+    "Rescue board": "উদ্ধার বোর্ড",
+    "Surplus produce that needs a buyer now": "উদ্বৃত্ত ফসল যার এখনই ক্রেতা প্রয়োজন",
+    "Time-critical lots flagged by farmers, with urgency dates, discounted prices and pickup locations. Buyers can claim an alert to notify the farmer directly.": "কৃষকদের চিহ্নিত জরুরি ফসল, ছাড়ের দাম ও সংগ্রহের স্থানসহ। ক্রেতারা সরাসরি কৃষককে জানাতে পারেন।",
+    "+ Post surplus alert": "+ উদ্বৃত্ত সতর্কতা পোস্ট করুন",
+    "Close form": "ফর্ম বন্ধ করুন",
     "Farmer workspace": "কৃষক কর্মক্ষেত্র",
     "FPO workspace": "FPO কর্মক্ষেত্র",
     "Buyer workspace": "ক্রেতা কর্মক্ষেত্র",
@@ -629,6 +815,30 @@ const translations: Record<Language, Record<string, string>> = {
     "Reserve nearby storage & track deliveries live": "কাছাকাছি হিমাগার বুক করুন ও ডেলিভারি ট্র্যাক করুন",
     "Strict Role Workspaces": "কঠোর ভূমিকাভিত্তিক কর্মক্ষেত্র",
     "Dedicated dashboards for every supply-chain role": "প্রতিটি ভূমিকার জন্য আলাদা ড্যাশবোর্ড",
+    "Tools": "টুলস",
+    "Storage workspace": "সংরক্ষণ কর্মক্ষেত্র",
+    "Transport workspace": "পরিবহন কর্মক্ষেত্র",
+    "Admin workspace": "অ্যাডমিন কর্মক্ষেত্র",
+    "All data is backed by the live application database.": "সমস্ত তথ্য লাইভ ডাটাবেসে সংরক্ষিত।",
+    "View marketplace": "বাজার দেখুন",
+    "Accept request": "অনুরোধ গ্রহণ করুন",
+    "Reject": "প্রত্যাখ্যান করুন",
+    "Filter": "ফিল্টার",
+    "Search": "খুঁজুন",
+    "Reset": "রিসেট",
+    "Save": "সংরক্ষণ",
+    "Cancel": "বাতিল",
+    "Delete": "মুছুন",
+    "Edit": "সম্পাদনা",
+    "Close": "বন্ধ",
+    "Submit": "জমা দিন",
+    "Overview": "সংক্ষিপ্ত বিবরণ",
+    "Notifications": "বিজ্ঞপ্তি",
+    "Verify profile": "প্রোফাইল যাচাই করুন",
+    "All": "সব",
+    "Verified": "যাচাইকৃত",
+    "Organic": "জৈব",
+    "Surplus": "উদ্বৃত্ত",
   },
 };
 
@@ -642,6 +852,63 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 const STORAGE_KEY = "harvestai-language";
 const isLanguage = (value: string | null): value is Language =>
   value === "en" || value === "ta" || value === "hi" || value === "bn";
+
+const GREETING_PREFIX: Record<Exclude<Language, "en">, string> = {
+  ta: "வணக்கம், ",
+  hi: "नमस्ते, ",
+  bn: "নমস্কার, ",
+};
+
+const ciDictionaries: Record<Exclude<Language, "en">, Map<string, string>> = {
+  ta: new Map(Object.entries(translations.ta).map(([k, v]) => [k.trim().toLowerCase(), v])),
+  hi: new Map(Object.entries(translations.hi).map(([k, v]) => [k.trim().toLowerCase(), v])),
+  bn: new Map(Object.entries(translations.bn).map(([k, v]) => [k.trim().toLowerCase(), v])),
+};
+
+const originalTextMap = new WeakMap<Text, string>();
+const translatedTextMap = new WeakMap<Text, string>();
+
+const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "INPUT", "SVG"]);
+
+function shouldSkipTextNode(node: Text): boolean {
+  let el = node.parentElement;
+  while (el) {
+    if (SKIP_TAGS.has(el.tagName) || el.getAttribute("data-no-translate") === "true") {
+      return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
+function translateString(raw: string, language: Language): string {
+  if (language === "en") return raw;
+  const trimmed = raw.trim();
+  if (!trimmed) return raw;
+  if (trimmed === "HarvestAI" || trimmed.includes("@") || /^https?:\/\//i.test(trimmed)) return raw;
+  if (/^[\d\s.,₹%+\-/():]+$/.test(trimmed)) return raw;
+
+  const dict = ciDictionaries[language];
+  const exact = dict.get(trimmed.toLowerCase());
+  if (exact) {
+    return raw.replace(trimmed, exact);
+  }
+
+  if (trimmed.startsWith("Namaste, ")) {
+    const rest = trimmed.slice("Namaste, ".length);
+    return raw.replace(trimmed, `${GREETING_PREFIX[language]}${rest}`);
+  }
+
+  const countSuffixMatch = trimmed.match(/^([\d,]+)\s+(total lots|total requests|completed|total orders|active)$/i);
+  if (countSuffixMatch) {
+    const translatedSuffix = dict.get(countSuffixMatch[2].toLowerCase());
+    if (translatedSuffix) {
+      return raw.replace(trimmed, `${countSuffixMatch[1]} ${translatedSuffix}`);
+    }
+  }
+
+  return raw;
+}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -657,6 +924,59 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    const root = document.getElementById("root");
+    if (!root) return;
+
+    let applying = false;
+    const applyTree = () => {
+      if (applying) return;
+      applying = true;
+      try {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let current = walker.nextNode() as Text | null;
+        while (current) {
+          if (!shouldSkipTextNode(current)) {
+            const val = current.nodeValue ?? "";
+            const prevTranslated = translatedTextMap.get(current);
+            if (!originalTextMap.has(current) || (prevTranslated !== undefined && val !== prevTranslated && val !== originalTextMap.get(current))) {
+              originalTextMap.set(current, val);
+            }
+            const orig = originalTextMap.get(current) ?? val;
+            if (language === "en") {
+              if (val !== orig) {
+                current.nodeValue = orig;
+              }
+              translatedTextMap.delete(current);
+            } else {
+              const nextVal = translateString(orig, language);
+              if (nextVal !== orig && val !== nextVal) {
+                current.nodeValue = nextVal;
+                translatedTextMap.set(current, nextVal);
+              }
+            }
+          }
+          current = walker.nextNode() as Text | null;
+        }
+      } finally {
+        applying = false;
+      }
+    };
+
+    applyTree();
+    let rafId = 0;
+    const observer = new MutationObserver(() => {
+      if (applying) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyTree);
+    });
+    observer.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [language]);
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatusBadge } fr
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import {
   createStorageBooking,
   listLogisticsCrops,
@@ -133,6 +134,7 @@ function StorageBookingCard({
 
 export default function StoragePage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const canBook = user?.role === "farmer" || user?.role === "fpo_admin";
   const today = useMemo(() => dateOffset(0), []);
 
@@ -376,10 +378,10 @@ export default function StoragePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="Storage network"
-        title="Find space before quality deteriorates"
-        subtitle="Discover provider-listed facilities, check crop and capacity compatibility, and request a database-backed storage booking. Prices are provider-configured estimates, not settled payments."
-        actions={user?.role === "storage_provider" ? <Link to="/storage/provider" className="btn-primary">Provider dashboard</Link> : undefined}
+        eyebrow={t("Storage network")}
+        title={t("Find space before quality deteriorates")}
+        subtitle={t("Discover provider-listed facilities, check crop and capacity compatibility, and request a database-backed storage booking. Prices are provider-configured estimates, not settled payments.")}
+        actions={user?.role === "storage_provider" ? <Link to="/storage/provider" className="btn-primary">{t("Provider dashboard")}</Link> : undefined}
       />
 
       {!canBook && (

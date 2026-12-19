@@ -4,6 +4,7 @@ import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatusBadge } fr
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import {
   createTransportBooking,
   estimateTransport,
@@ -29,6 +30,7 @@ function dateOffset(days: number): string {
 
 export default function TransportPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const canBook = Boolean(user && REQUESTER_ROLES.has(user.role));
   const [providers, setProviders] = useState<Paginated<TransportProvider> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -213,32 +215,32 @@ export default function TransportPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="Transport network"
-        title="Book a vehicle for the next viable route"
-        subtitle="Compare provider-listed vehicles, calculate an explainable distance-based estimate, and follow manually recorded pickup and delivery statuses. No live GPS tracking is claimed."
-        actions={user?.role === "transport_provider" ? <Link to="/transport/provider" className="btn-primary">Provider dashboard</Link> : undefined}
+        eyebrow={t("Transport network")}
+        title={t("Book a vehicle for the next viable route")}
+        subtitle={t("Compare provider-listed vehicles, calculate an explainable distance-based estimate, and follow manually recorded pickup and delivery statuses. No live GPS tracking is claimed.")}
+        actions={user?.role === "transport_provider" ? <Link to="/transport/provider" className="btn-primary">{t("Provider dashboard")}</Link> : undefined}
       />
 
       <section aria-label="Transport provider filters" className="card grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-5">
-        <div><label className="label" htmlFor="transport-search">Provider</label><input id="transport-search" className="input" placeholder="Company or service area" value={query} onChange={(e) => setQuery(e.target.value)} /></div>
-        <div><label className="label" htmlFor="transport-area">Service area</label><input id="transport-area" className="input" placeholder="e.g. Thanjavur" value={serviceArea} onChange={(e) => setServiceArea(e.target.value)} /></div>
-        <div><label className="label" htmlFor="transport-type-filter">Vehicle type</label><select id="transport-type-filter" className="input" value={vehicleType} onChange={(e) => setVehicleType(e.target.value as VehicleType | "")}><option value="">Any type</option><option value="truck">Truck</option><option value="mini_truck">Mini truck</option><option value="tempo">Tempo</option><option value="refrigerated_van">Refrigerated van</option><option value="pickup">Pickup</option></select></div>
-        <div><label className="label" htmlFor="transport-capacity-filter">Minimum capacity (kg)</label><input id="transport-capacity-filter" type="number" min={0} className="input" value={minCapacity} onChange={(e) => setMinCapacity(e.target.value)} /></div>
-        <div><label className="label" htmlFor="transport-refrigerated-filter">Refrigeration</label><select id="transport-refrigerated-filter" className="input" value={refrigerated} onChange={(e) => setRefrigerated(e.target.value)}><option value="">Any vehicle</option><option value="yes">Refrigerated only</option><option value="no">Non-refrigerated</option></select></div>
+        <div><label className="label" htmlFor="transport-search">{t("Provider")}</label><input id="transport-search" className="input" placeholder={t("Company or service area")} value={query} onChange={(e) => setQuery(e.target.value)} /></div>
+        <div><label className="label" htmlFor="transport-area">{t("Service area")}</label><input id="transport-area" className="input" placeholder="e.g. Thanjavur" value={serviceArea} onChange={(e) => setServiceArea(e.target.value)} /></div>
+        <div><label className="label" htmlFor="transport-type-filter">{t("Vehicle type")}</label><select id="transport-type-filter" className="input" value={vehicleType} onChange={(e) => setVehicleType(e.target.value as VehicleType | "")}><option value="">{t("Any type")}</option><option value="truck">{t("Truck")}</option><option value="mini_truck">{t("Mini truck")}</option><option value="tempo">{t("Tempo")}</option><option value="refrigerated_van">{t("Refrigerated van")}</option><option value="pickup">{t("Pickup")}</option></select></div>
+        <div><label className="label" htmlFor="transport-capacity-filter">{t("Minimum capacity (kg)")}</label><input id="transport-capacity-filter" type="number" min={0} className="input" value={minCapacity} onChange={(e) => setMinCapacity(e.target.value)} /></div>
+        <div><label className="label" htmlFor="transport-refrigerated-filter">{t("Refrigeration")}</label><select id="transport-refrigerated-filter" className="input" value={refrigerated} onChange={(e) => setRefrigerated(e.target.value)}><option value="">{t("Any vehicle")}</option><option value="yes">{t("Refrigerated only")}</option><option value="no">{t("Non-refrigerated")}</option></select></div>
       </section>
 
       <section aria-label="Transport providers" className="mt-8">
-        {loading ? <Spinner label="Loading transport providers…" /> : error ? <ErrorBanner message={error} onRetry={() => setReload((v) => v + 1)} /> : providers && providers.items.length === 0 ? (
-          <EmptyState title="No providers match these filters" hint="Try a different service area, vehicle type or capacity." />
+        {loading ? <Spinner label={t("Loading transport providers…")} /> : error ? <ErrorBanner message={error} onRetry={() => setReload((v) => v + 1)} /> : providers && providers.items.length === 0 ? (
+          <EmptyState title={t("No providers match these filters")} hint={t("Try a different service area, vehicle type or capacity.")} />
         ) : providers ? (
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {providers.items.map((provider) => (
               <article key={provider.id} data-testid="transport-provider-card" className={`card flex h-full flex-col p-5 ${selected?.id === provider.id ? "ring-2 ring-forest-500" : ""}`}>
-                <div className="flex items-start justify-between gap-2"><div><h2 className="text-xl text-forest-950">{provider.company_name}</h2><p className="mt-1 text-sm text-stone-600">{provider.service_areas.join(", ") || "Service areas not listed"}</p></div>{provider.is_demo && <DemoTag />}</div>
-                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl bg-cream-50 p-3"><dt className="text-xs text-stone-500">Rate</dt><dd className="font-semibold">{inr(provider.base_rate_per_km, 2)}/km</dd></div><div className="rounded-xl bg-cream-50 p-3"><dt className="text-xs text-stone-500">Minimum</dt><dd className="font-semibold">{inr(provider.min_charge)}</dd></div></dl>
-                <p className="mt-3 text-xs text-stone-500">{provider.available_vehicle_count} available vehicles · up to {num(provider.max_capacity_kg)} kg</p>
-                <ul className="mt-3 space-y-1 text-xs text-stone-600">{provider.vehicles.slice(0, 3).map((vehicle) => <li key={vehicle.id}>{vehicle.registration_number} · {vehicle.vehicle_type.replace(/_/g, " ")} · {num(vehicle.capacity_kg)} kg{vehicle.refrigerated ? " · refrigerated" : ""}</li>)}</ul>
-                <button type="button" data-testid={`select-transport-provider-${provider.id}`} className="btn-secondary mt-4 w-full" onClick={() => { setSelected(provider); setVehicleId(""); setNotice(""); }}>Select provider</button>
+                <div className="flex items-start justify-between gap-2"><div><h2 className="text-xl text-forest-950">{provider.company_name}</h2><p className="mt-1 text-sm text-stone-600">{provider.service_areas.join(", ") || t("Service areas not listed")}</p></div>{provider.is_demo && <DemoTag />}</div>
+                <dl className="mt-4 grid grid-cols-2 gap-3 text-sm"><div className="rounded-xl bg-cream-50 p-3"><dt className="text-xs text-stone-500">{t("Rate")}</dt><dd className="font-semibold">{inr(provider.base_rate_per_km, 2)}/km</dd></div><div className="rounded-xl bg-cream-50 p-3"><dt className="text-xs text-stone-500">{t("Minimum")}</dt><dd className="font-semibold">{inr(provider.min_charge)}</dd></div></dl>
+                <p className="mt-3 text-xs text-stone-500">{provider.available_vehicle_count} {t("available vehicles")} · {t("up to")} {num(provider.max_capacity_kg)} kg</p>
+                <ul className="mt-3 space-y-1 text-xs text-stone-600">{provider.vehicles.slice(0, 3).map((vehicle) => <li key={vehicle.id}>{vehicle.registration_number} · {vehicle.vehicle_type.replace(/_/g, " ")} · {num(vehicle.capacity_kg)} kg{vehicle.refrigerated ? ` · ${t("refrigerated")}` : ""}</li>)}</ul>
+                <button type="button" data-testid={`select-transport-provider-${provider.id}`} className="btn-secondary mt-4 w-full" onClick={() => { setSelected(provider); setVehicleId(""); setNotice(""); }}>{t("Select provider")}</button>
               </article>
             ))}
           </div>
@@ -271,10 +273,10 @@ export default function TransportPage() {
 
       {canBook && (
         <section aria-labelledby="my-transport-title" className="mt-10">
-          <div className="mb-4 flex items-end justify-between gap-3"><div><h2 id="my-transport-title" className="text-2xl text-forest-950">My transport bookings</h2><p className="text-sm text-stone-600">Delivery history is based on provider updates, not GPS.</p></div><button type="button" className="btn-secondary !py-2 text-xs" onClick={() => void loadBookings()} disabled={bookingsLoading}>Refresh</button></div>
+          <div className="mb-4 flex items-end justify-between gap-3"><div><h2 id="my-transport-title" className="text-2xl text-forest-950">{t("My transport bookings")}</h2><p className="text-sm text-stone-600">{t("Delivery history is based on provider updates, not GPS.")}</p></div><button type="button" className="btn-secondary !py-2 text-xs" onClick={() => void loadBookings()} disabled={bookingsLoading}>{t("Refresh")}</button></div>
           {bookingsError && <div className="mb-4"><ErrorBanner message={bookingsError} /></div>}
           {trackingError && <div className="mb-4"><ErrorBanner message={trackingError} /></div>}
-          {bookingsLoading ? <Spinner label="Loading your transport bookings…" /> : bookings && bookings.items.length === 0 ? <EmptyState title="No transport bookings yet" hint="Select a provider and calculate an estimate above." /> : bookings ? (
+          {bookingsLoading ? <Spinner label={t("Loading your transport bookings…")} /> : bookings && bookings.items.length === 0 ? <EmptyState title={t("No transport bookings yet")} hint={t("Select a provider and calculate an estimate above.")} /> : bookings ? (
             <div className="space-y-4">{bookings.items.map((booking) => {
               const currentTracking = tracking[booking.id];
               const canCancel = ["requested", "accepted", "pickup_assigned"].includes(booking.status);
