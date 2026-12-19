@@ -40,7 +40,7 @@ const translations: Record<Language, Record<string, string>> = {
     "A connected marketplace for growers, buyers and providers.": "விவசாயிகள், வாங்குபவர்கள், சேவை வழங்குநர்களை இணைக்கும் சந்தை.",
     "HarvestAI helps farmers and buyers coordinate listings, requests and delivery through one transparent marketplace.": "HarvestAI விவசாயிகளும் வாங்குபவர்களும் பட்டியல்கள், கோரிக்கைகள் மற்றும் விநியோகத்தை ஒரே வெளிப்படையான சந்தையில் ஒருங்கிணைக்க உதவுகிறது.",
     "Use your account, or pick a demo role to explore the workflow.": "உங்கள் கணக்கைப் பயன்படுத்தவும் அல்லது செயல்முறையைப் பார்க்க டெமோ பாத்திரத்தைத் தேர்ந்தெடுக்கவும்.",
-    "Sign in to access your HarvestAI workspace.": "உங்கள் HarvestAI பணியிடத்தை அணுக உள்நுழையவும்.",
+    "Sign in to your HarvestAI account.": "உங்கள் HarvestAI கணக்கில் உள்நுழையவும்.",
     "Payment processing is currently unavailable. The order cannot be completed online.": "தற்போது கட்டணச் செயலாக்கம் கிடைக்கவில்லை. இந்த ஆர்டரை இணையத்தில் முடிக்க முடியாது.",
     "Please sign in to continue to": "தொடர உள்நுழையவும்:",
     "Email": "மின்னஞ்சல்",
@@ -251,7 +251,7 @@ const translations: Record<Language, Record<string, string>> = {
     "Delivered, paid and closed": "விநியோகிக்கப்பட்டு, கட்டணம் செலுத்தப்பட்டு முடிந்தது",
     "Browse Produce": "விளைபொருட்களைப் பார்வையிடு",
     "Filter by crop, grade & district": "பயிர், தரம் & மாவட்டத்தின்படி வடிகட்டு",
-    "HarvestAI Workspace": "HarvestAI பணியிடம்",
+    "Secure Sign In": "பாதுகாப்பான உள்நுழைவு",
     "Forgot password?": "கடவுச்சொல் மறந்ததா?",
     "Or continue with": "அல்லது இதன் மூலம் தொடரவும்",
     "Instant sign-up with Google (uses your selected role above)": "Google மூலம் உடனடி பதிவு (மேலே தேர்ந்தெடுத்த பங்கைப் பயன்படுத்தும்)",
@@ -317,7 +317,7 @@ const translations: Record<Language, Record<string, string>> = {
     "A connected marketplace for growers, buyers and providers.": "किसानों, खरीदारों और सेवा प्रदाताओं को जोड़ने वाला बाज़ार।",
     "HarvestAI helps farmers and buyers coordinate listings, requests and delivery through one transparent marketplace.": "HarvestAI किसानों और खरीदारों को एक पारदर्शी बाज़ार में लिस्टिंग, अनुरोध और डिलीवरी का समन्वय करने में मदद करता है।",
     "Use your account, or pick a demo role to explore the workflow.": "अपने खाते से लॉग इन करें या कार्यप्रणाली देखने के लिए डेमो भूमिका चुनें।",
-    "Sign in to access your HarvestAI workspace.": "अपने HarvestAI कार्यक्षेत्र तक पहुँचने के लिए साइन इन करें।",
+    "Sign in to your HarvestAI account.": "अपने HarvestAI खाते में साइन इन करें।",
     "Payment processing is currently unavailable. The order cannot be completed online.": "भुगतान प्रक्रिया अभी उपलब्ध नहीं है। यह ऑर्डर ऑनलाइन पूरा नहीं किया जा सकता।",
     "Please sign in to continue to": "आगे बढ़ने के लिए साइन इन करें:",
     "Email": "ईमेल",
@@ -524,7 +524,7 @@ const translations: Record<Language, Record<string, string>> = {
     "Delivered, paid and closed": "डिलीवर, भुगतान और बंद",
     "Browse Produce": "उपज देखें",
     "Filter by crop, grade & district": "फ़सल, ग्रेड और ज़िले के अनुसार फ़िल्टर करें",
-    "HarvestAI Workspace": "HarvestAI कार्यक्षेत्र",
+    "Secure Sign In": "सुरक्षित साइन इन",
     "Forgot password?": "पासवर्ड भूल गए?",
     "Or continue with": "या इसके साथ जारी रखें",
     "Instant sign-up with Google (uses your selected role above)": "Google से तुरंत साइन-अप करें (ऊपर चुनी गई भूमिका का उपयोग होगा)",
@@ -590,7 +590,7 @@ const translations: Record<Language, Record<string, string>> = {
     "A connected marketplace for growers, buyers and providers.": "কৃষক, ক্রেতা ও পরিষেবা প্রদানকারীদের সংযুক্ত করার বাজার।",
     "HarvestAI helps farmers and buyers coordinate listings, requests and delivery through one transparent marketplace.": "HarvestAI কৃষক ও ক্রেতাদের একটি স্বচ্ছ বাজারে তালিকা, অনুরোধ এবং ডেলিভারি সমন্বয় করতে সাহায্য করে।",
     "Use your account, or pick a demo role to explore the workflow.": "আপনার অ্যাকাউন্ট ব্যবহার করুন, অথবা কাজের ধারা দেখতে একটি ডেমো ভূমিকা বেছে নিন।",
-    "Sign in to access your HarvestAI workspace.": "আপনার HarvestAI কর্মক্ষেত্রে যেতে সাইন ইন করুন।",
+    "Sign in to your HarvestAI account.": "আপনার HarvestAI অ্যাকাউন্টে সাইন ইন করুন।",
     "Payment processing is currently unavailable. The order cannot be completed online.": "পেমেন্ট প্রক্রিয়া বর্তমানে উপলভ্য নয়। এই অর্ডারটি অনলাইনে সম্পন্ন করা যাবে না।",
     "Please sign in to continue to": "এগিয়ে যেতে সাইন ইন করুন:",
     "Email": "ইমেল",
@@ -797,7 +797,7 @@ const translations: Record<Language, Record<string, string>> = {
     "Delivered, paid and closed": "সরবরাহ ও পেমেন্ট সম্পন্ন",
     "Browse Produce": "ফসল দেখুন",
     "Filter by crop, grade & district": "ফসল, মান ও জেলা অনুযায়ী খুঁজুন",
-    "HarvestAI Workspace": "HarvestAI কর্মক্ষেত্র",
+    "Secure Sign In": "নিরাপদ সাইন ইন",
     "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
     "Or continue with": "অথবা এর মাধ্যমে চালিয়ে যান",
     "Instant sign-up with Google (uses your selected role above)": "Google দিয়ে দ্রুত নিবন্ধন (উপরে নির্বাচিত ভূমিকা ব্যবহৃত হবে)",
@@ -853,63 +853,6 @@ const STORAGE_KEY = "harvestai-language";
 const isLanguage = (value: string | null): value is Language =>
   value === "en" || value === "ta" || value === "hi" || value === "bn";
 
-const GREETING_PREFIX: Record<Exclude<Language, "en">, string> = {
-  ta: "வணக்கம், ",
-  hi: "नमस्ते, ",
-  bn: "নমস্কার, ",
-};
-
-const ciDictionaries: Record<Exclude<Language, "en">, Map<string, string>> = {
-  ta: new Map(Object.entries(translations.ta).map(([k, v]) => [k.trim().toLowerCase(), v])),
-  hi: new Map(Object.entries(translations.hi).map(([k, v]) => [k.trim().toLowerCase(), v])),
-  bn: new Map(Object.entries(translations.bn).map(([k, v]) => [k.trim().toLowerCase(), v])),
-};
-
-const originalTextMap = new WeakMap<Text, string>();
-const translatedTextMap = new WeakMap<Text, string>();
-
-const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "TEXTAREA", "INPUT", "SVG"]);
-
-function shouldSkipTextNode(node: Text): boolean {
-  let el = node.parentElement;
-  while (el) {
-    if (SKIP_TAGS.has(el.tagName) || el.getAttribute("data-no-translate") === "true") {
-      return true;
-    }
-    el = el.parentElement;
-  }
-  return false;
-}
-
-function translateString(raw: string, language: Language): string {
-  if (language === "en") return raw;
-  const trimmed = raw.trim();
-  if (!trimmed) return raw;
-  if (trimmed === "HarvestAI" || trimmed.includes("@") || /^https?:\/\//i.test(trimmed)) return raw;
-  if (/^[\d\s.,₹%+\-/():]+$/.test(trimmed)) return raw;
-
-  const dict = ciDictionaries[language];
-  const exact = dict.get(trimmed.toLowerCase());
-  if (exact) {
-    return raw.replace(trimmed, exact);
-  }
-
-  if (trimmed.startsWith("Namaste, ")) {
-    const rest = trimmed.slice("Namaste, ".length);
-    return raw.replace(trimmed, `${GREETING_PREFIX[language]}${rest}`);
-  }
-
-  const countSuffixMatch = trimmed.match(/^([\d,]+)\s+(total lots|total requests|completed|total orders|active)$/i);
-  if (countSuffixMatch) {
-    const translatedSuffix = dict.get(countSuffixMatch[2].toLowerCase());
-    if (translatedSuffix) {
-      return raw.replace(trimmed, `${countSuffixMatch[1]} ${translatedSuffix}`);
-    }
-  }
-
-  return raw;
-}
-
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [language, setLanguageState] = useState<Language>(() => {
@@ -924,59 +867,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-  }, [language]);
-
-  useEffect(() => {
-    const root = document.getElementById("root");
-    if (!root) return;
-
-    let applying = false;
-    const applyTree = () => {
-      if (applying) return;
-      applying = true;
-      try {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        let current = walker.nextNode() as Text | null;
-        while (current) {
-          if (!shouldSkipTextNode(current)) {
-            const val = current.nodeValue ?? "";
-            const prevTranslated = translatedTextMap.get(current);
-            if (!originalTextMap.has(current) || (prevTranslated !== undefined && val !== prevTranslated && val !== originalTextMap.get(current))) {
-              originalTextMap.set(current, val);
-            }
-            const orig = originalTextMap.get(current) ?? val;
-            if (language === "en") {
-              if (val !== orig) {
-                current.nodeValue = orig;
-              }
-              translatedTextMap.delete(current);
-            } else {
-              const nextVal = translateString(orig, language);
-              if (nextVal !== orig && val !== nextVal) {
-                current.nodeValue = nextVal;
-                translatedTextMap.set(current, nextVal);
-              }
-            }
-          }
-          current = walker.nextNode() as Text | null;
-        }
-      } finally {
-        applying = false;
-      }
-    };
-
-    applyTree();
-    let rafId = 0;
-    const observer = new MutationObserver(() => {
-      if (applying) return;
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(applyTree);
-    });
-    observer.observe(root, { childList: true, subtree: true, characterData: true });
-    return () => {
-      observer.disconnect();
-      if (rafId) cancelAnimationFrame(rafId);
-    };
   }, [language]);
 
   useEffect(() => {

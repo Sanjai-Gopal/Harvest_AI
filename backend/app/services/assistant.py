@@ -524,26 +524,39 @@ def _gemini_answer(message: str, db_context: str, language: str) -> Optional[str
     api_key = settings.LLM_API_KEY or settings.GEMINI_API_KEY or settings.GOOGLE_API_KEY
     if not api_key:
         return None
-    lang_label = {"en": "English", "ta": "Tamil", "hi": "Hindi"}.get(language, "English")
+    lang_label = {"en": "English", "ta": "Tamil", "hi": "Hindi", "bn": "Bengali"}.get(language, "English")
     prompt = (
-        f"You are HarvestAI Assistant. Reply in {lang_label}.\n"
-        "You may answer any general, agricultural, market, logistics, or everyday question helpfully, "
-        "except hate speech, harassment, or harmful content (refuse hate speech politely).\n"
+        f"You are HarvestAI Assistant, a strict domain-scoped agricultural marketplace assistant. Reply in {lang_label}.\n"
+        "SCOPE RULE (STRICT): You MUST ONLY answer questions related to HarvestAI and agriculture — "
+        "crop prices, mandi rates, price forecasts, produce listings, surplus rescue, buyer matching, cold storage, "
+        "transport logistics, orders, soil/NPK, weather suitability, spoilage, or government agricultural schemes (MSP/eNAM).\n"
+        "If the user asks about anything outside HarvestAI or agriculture (such as cartoons, movies, celebrities, sports, "
+        "general trivia, coding, or unrelated topics), politely refuse in 1-2 short sentences and invite them to ask about "
+        "HarvestAI crops, prices, storage, transport, or orders.\n"
         "When the user asks about HarvestAI prices, listings, storage, or orders, ground your answer in this live database summary:\n"
         f"{db_context}\n\n"
-        "Never claim to be a certified agronomist or guarantee future market prices.\n"
+        "Keep answers concise (under 120 words). Never claim to be a certified agronomist or guarantee future market prices.\n"
         f"User question: {message}"
     )
     models = [settings.LLM_MODEL] if settings.LLM_MODEL else []
-    for m in ("gemini-3-flash-preview", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-flash-latest"):
+    for m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"):
         if m not in models:
             models.append(m)
     for model in models:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+            payload_obj: dict = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.2,
+                    "maxOutputTokens": 260,
+                },
+            }
+            if "2.5" in model:
+                payload_obj["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+            body = json.dumps(payload_obj).encode("utf-8")
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with urllib.request.urlopen(req, timeout=6) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
             candidates = payload.get("candidates") or []
             if candidates:
