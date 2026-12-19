@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 import app.models  # noqa: F401  (registers every SQLAlchemy model on Base.metadata)
-from app.api.routes import admin, ai, auth, catalog, listings, marketplace, notifications, storage, surplus, transport
+from app.api.routes import admin, ai, auth, catalog, elevenlabs, listings, marketplace, notifications, storage, surplus, transport
 from app.core.config import settings
 from app.core.rate_limit import rate_limit_middleware
 from app.db.migrations import migrate_database
@@ -82,6 +82,7 @@ app.include_router(storage.router, prefix=API)
 app.include_router(transport.router, prefix=API)
 app.include_router(notifications.router, prefix=API)
 app.include_router(ai.router, prefix=API)
+app.include_router(elevenlabs.router, prefix=API)
 
 _upload_dir = Path(settings.UPLOAD_DIR)
 _upload_dir.mkdir(parents=True, exist_ok=True)

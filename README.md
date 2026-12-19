@@ -21,6 +21,10 @@
 9. **Security controls** — per-route and auth-specific sliding-window rate limits with `429`/`Retry-After`; production `SECRET_KEY` validation; reset tokens only exposed when explicit `DEBUG=true` and not production; expired/reused token rejection; JWT expiry/signature/inactive-account checks; JPEG/PNG/WebP magic-byte + MIME + size + ownership upload checks; safe random filenames; security headers and conditional HSTS.
 10. **Language support** — persistent English, Tamil, Hindi and Bengali selection in the shared navigation; localized home, login and registration flows; grounded assistant responses and account preferences support all four languages.
 
+## Optional ElevenLabs Studio
+
+Add `ELEVENLABS_API_KEY` to the backend environment to enable voice generation, transcription, sound effects, music, audio isolation, voice changing, and dubbing. Add `ELEVENLABS_AGENT_ID` to enable browser voice sessions after creating and configuring an agent in ElevenLabs. Restart the backend after changing environment values, sign in, then open **ElevenLabs Studio** from the navigation. Credentials stay server-side and must never be placed in a `VITE_` variable. These features consume ElevenLabs plan usage. Phone calls and SMS OTP require a separate telephony provider and phone number.
+
 ## Tech stack
 
 | Layer | Technology |
@@ -39,6 +43,7 @@
 backend/
   alembic/versions/          baseline + logistics schema revisions
   app/api/routes/            auth, catalog, listings, marketplace, surplus, ai,
+                             elevenlabs,
                              storage, transport, notifications, admin
   app/core/                  config, auth deps, security, rate limiter, services
   app/db/                    session, seed, migrations helper
