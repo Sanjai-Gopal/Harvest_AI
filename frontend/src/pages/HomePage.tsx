@@ -93,12 +93,26 @@ export default function HomePage() {
     <div>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_85%_-10%,rgba(66,124,79,0.18),transparent),radial-gradient(40rem_24rem_at_-10%_110%,rgba(245,158,11,0.16),transparent)]" />
+        <img
+          src="/images/farmer-paddy-walk.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-[0.16]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-cream-50/95 via-cream-50/80 to-cream-50/60"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-cream-50/40 via-transparent to-cream-50"
+        />
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_85%_-10%,rgba(66,124,79,0.16),transparent),radial-gradient(40rem_24rem_at_-10%_110%,rgba(245,158,11,0.14),transparent)]" />
         <div className="mx-auto grid max-w-7xl gap-12 px-4 pb-16 pt-14 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:px-8 lg:pb-24 lg:pt-20">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-white/70 px-3 py-1 text-xs font-semibold text-forest-800">
               <span className="h-1.5 w-1.5 rounded-full bg-forest-500" />
-              {DEMO_TOOLS_ENABLED ? t("Hackathon MVP · one connected rescue workflow") : t("The rescue workflow")}
+              {DEMO_TOOLS_ENABLED ? t("Hackathon MVP · one connected rescue workflow") : t("Farm-to-Market Platform")}
             </p>
             <h1 className="mt-5 text-4xl leading-[1.08] text-forest-950 sm:text-5xl lg:text-6xl">
               {t("From farm surplus to")} <span className="text-forest-600">{t("profitable sales")}</span> {t("— before it spoils.")}
@@ -130,7 +144,7 @@ export default function HomePage() {
                 { label: t("Produce at risk"), value: stats ? `${Math.round(stats.kgAtRisk).toLocaleString("en-IN")} kg` : "…" },
                 { label: t("Reference markets"), value: stats ? stats.markets : "…" },
               ].map((item) => (
-                <div key={item.label} className="rounded-xl border border-stone-200 bg-white/70 px-3 py-3">
+                <div key={item.label} className="rounded-xl border border-stone-200/90 bg-white/85 px-3 py-3 shadow-xs backdrop-blur-sm">
                   <dt className="text-[11px] font-semibold uppercase tracking-wide text-stone-500">{item.label}</dt>
                   <dd className="mt-1 font-display text-xl text-forest-950">{item.value}</dd>
                 </div>
@@ -175,24 +189,32 @@ export default function HomePage() {
               )}
             </div>
           ) : (
-            <section aria-labelledby="home-network-title" className="relative isolate overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-9">
-              <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-56 w-56 rounded-full bg-lime-300/10 blur-2xl" />
+            <section aria-labelledby="home-network-title" className="relative isolate flex min-h-[420px] flex-col justify-end overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-9">
+              <img
+                src="/images/farm-field-tractor.jpg"
+                alt="Farmers ploughing a green paddy field with bullocks and tractor"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/80 to-forest-950/30"
+              />
               <div className="relative">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-200">{t("The rescue workflow")}</p>
-                <h2 id="home-network-title" className="mt-3 text-3xl font-bold leading-tight text-white">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-lime-200">{t("Farm-to-Market Platform")}</p>
+                <h2 id="home-network-title" className="mt-2.5 text-3xl font-bold leading-tight text-white">
                   {t("From farm surplus to profitable sales.")}
                 </h2>
-                <p className="mt-3 text-sm leading-6 text-forest-100/85">
+                <p className="mt-2.5 text-sm leading-6 text-forest-100/90">
                   {t("A connected marketplace for growers, buyers and providers.")}
                 </p>
-                <div className="mt-6 grid grid-cols-2 gap-2">
+                <div className="mt-5 grid grid-cols-2 gap-2">
                   {["Farmer", "Buyer", "Storage Provider", "Transport Provider"].map((role) => (
-                    <span key={role} className="rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-white/95">
+                    <span key={role} className="rounded-xl border border-white/20 bg-forest-950/55 px-3 py-2 text-sm font-medium text-white backdrop-blur-sm">
                       {t(role)}
                     </span>
                   ))}
                 </div>
-                <Link to="/register" className="btn-primary mt-6 !bg-cream-50 !text-forest-950 hover:!bg-white">
+                <Link to="/register" className="btn-primary mt-5 !bg-cream-50 !text-forest-950 hover:!bg-white">
                   {t("Create an account")}
                 </Link>
               </div>
@@ -210,15 +232,49 @@ export default function HomePage() {
       {/* How it works */}
       <section className="border-y border-stone-200 bg-white/60">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("The rescue workflow")}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("Farm-to-Market Platform")}</p>
           <h2 className="mt-2 max-w-2xl text-3xl text-forest-950 sm:text-4xl">{t("One vertical slice, proven end to end")}</h2>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {STEPS.map((step) => (
-              <div key={step.n} className="card p-6">
-                <span className="font-display text-3xl text-forest-300">{step.n}</span>
-                <h3 className="mt-3 text-xl text-forest-950">{t(step.title)}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-stone-600">{t(step.text)}</p>
-              </div>
+            {STEPS.map((step, idx) => {
+              const stepImages = [
+                "/images/farmer-paddy-walk.jpg",
+                "/images/market-mandi.jpg",
+                "/images/transport-truck.jpg",
+              ];
+              return (
+                <div key={step.n} className="card overflow-hidden">
+                  <div className="h-44 overflow-hidden bg-forest-100">
+                    <img
+                      src={stepImages[idx % stepImages.length]}
+                      alt={t(step.title)}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition duration-500 hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-6">
+                    <span className="font-display text-3xl text-forest-300">{step.n}</span>
+                    <h3 className="mt-2 text-xl text-forest-950">{t(step.title)}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-stone-600">{t(step.text)}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { title: "Fresh Harvest", subtitle: "Tomatoes, onions, mangoes & grains", img: "/images/crop-tomato.jpg", to: "/marketplace" },
+              { title: "Surplus Rescue", subtitle: "Move perishable lots before spoilage", img: "/images/crop-mango.jpg", to: "/surplus" },
+              { title: "Cold Storage", subtitle: "Book verified temperature-controlled hubs", img: "/images/cold-storage.jpg", to: "/storage" },
+              { title: "Farm Logistics", subtitle: "Track reefer & mandi transport", img: "/images/transport-truck.jpg", to: "/transport" },
+            ].map((item) => (
+              <Link key={item.title} to={item.to} className="group relative isolate flex h-48 flex-col justify-end overflow-hidden rounded-2xl bg-forest-950 p-4 text-white shadow-sm">
+                <img src={item.img} alt={item.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-forest-950/90 via-forest-950/35 to-transparent" />
+                <div className="relative">
+                  <p className="font-display text-lg font-semibold text-white">{item.title}</p>
+                  <p className="mt-0.5 text-xs text-forest-100/90">{item.subtitle}</p>
+                </div>
+              </Link>
             ))}
           </div>
         </div>
