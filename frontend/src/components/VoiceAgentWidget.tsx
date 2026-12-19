@@ -1,7 +1,7 @@
 import { createElement, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mic, MicOff, PhoneCall, Send, Volume2, X } from "lucide-react";
-import { api, errorMessage } from "../lib/api";
+import { api, errorMessage, getToken } from "../lib/api";
 import { useI18n, type Language } from "../lib/i18n";
 import { detectCurrentLocation, loadSavedLocation } from "../lib/location";
 
@@ -18,7 +18,12 @@ export default function VoiceAgentWidget() {
   const [cmdBusy, setCmdBusy] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [speakBack, setSpeakBack] = useState(true);
-  const recognitionRef = useRef<any>(null);
+  const [micLevel, setMicLevel] = useState(0);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const rafRef = useRef<number>(0);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -283,45 +288,102 @@ export default function VoiceAgentWidget() {
     }
   }
 
-  function toggleBrowserMic() {
-    if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
+  function stopAudioMeter() {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = 0;
+    setMicLevel(0);
+    if (audioCtxRef.current) {
+      void audioCtxRef.current.close().catch(() => undefined);
+      audioCtxRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  }
+
+  async function toggleBrowserMic() {
+    if (listening && recorderRef.current) {
+      recorderRef.current.stop();
       setListening(false);
       return;
     }
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setErr("Browser speech recognition is unavailable here. Type your command below.");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErr("Microphone recording is unavailable in this browser. Type your command below.");
       return;
     }
     setErr("");
-    const rec = new SpeechRec();
-    rec.lang = "en-IN";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.onresult = (event: any) => {
-      let transcript = "";
-      let isFinal = false;
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-        if (event.results[i].isFinal) isFinal = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      chunksRef.current = [];
+
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const tick = () => {
+          analyser.getByteFrequencyData(data);
+          const avg = data.reduce((s, v) => s + v, 0) / data.length;
+          setMicLevel(Math.min(100, Math.round((avg / 64) * 100)));
+          rafRef.current = requestAnimationFrame(tick);
+        };
+        tick();
       }
-      setCmdInput(transcript);
-      if (isFinal && transcript.trim()) {
-        setListening(false);
-        void runCommand(transcript);
-      }
-    };
-    rec.onerror = (event: any) => {
+
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+      const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      rec.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
+      };
+      rec.onstop = async () => {
+        stopAudioMeter();
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        if (blob.size < 400) {
+          setErr("Recording was too short. Tap the mic, speak, then tap again to send.");
+          return;
+        }
+        setCmdBusy(true);
+        try {
+          const form = new FormData();
+          form.append("file", blob, "voice-command.webm");
+          const token = getToken();
+          const resp = await fetch("/api/elevenlabs/transcribe", {
+            method: "POST",
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            body: form,
+          });
+          if (!resp.ok) {
+            const errJson = await resp.json().catch(() => ({}));
+            throw new Error(errJson?.detail || "Could not transcribe audio.");
+          }
+          const json = (await resp.json()) as { text?: string };
+          const text = (json.text || "").trim();
+          if (!text) {
+            setErr("No speech detected in recording. Please speak closer to the mic.");
+            return;
+          }
+          setCmdInput(text);
+          await runCommand(text);
+        } catch (e: any) {
+          setErr(e?.message || "Transcription failed.");
+        } finally {
+          setCmdBusy(false);
+        }
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setListening(true);
+    } catch (e: any) {
+      stopAudioMeter();
       setListening(false);
-      if (event?.error !== "no-speech" && event?.error !== "aborted") {
-        setErr(`Mic error: ${event?.error || "unavailable"}. Type your command below.`);
-      }
-    };
-    rec.onend = () => setListening(false);
-    recognitionRef.current = rec;
-    setListening(true);
-    rec.start();
+      setErr(e?.message || "Could not access microphone.");
+    }
   }
 
   function toggleOpen() {
@@ -391,17 +453,17 @@ export default function VoiceAgentWidget() {
             </div>
           </div>
           <p className="mb-3 text-xs text-stone-600">
-            Tap the mic and say e.g. <strong>&ldquo;Open marketplace&rdquo;</strong>, <strong>&ldquo;Add listing&rdquo;</strong>, or <strong>&ldquo;What is the price of tomato?&rdquo;</strong>
+            Tap mic to record, speak (e.g. <strong>&ldquo;Open marketplace&rdquo;</strong> or <strong>&ldquo;Tomato price?&rdquo;</strong>), then tap again to send.
           </p>
 
           <form onSubmit={handleCmdSubmit} className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={toggleBrowserMic}
+              onClick={() => void toggleBrowserMic()}
               className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
                 listening ? "animate-pulse bg-red-600 text-white" : "bg-forest-100 text-forest-800 hover:bg-forest-200"
               }`}
-              title={listening ? "Stop listening" : "Speak command"}
+              title={listening ? "Tap to stop & send" : "Tap to speak"}
             >
               {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </button>
@@ -409,7 +471,7 @@ export default function VoiceAgentWidget() {
               type="text"
               value={cmdInput}
               onChange={(e) => setCmdInput(e.target.value)}
-              placeholder={listening ? "Listening…" : "Speak or type command…"}
+              placeholder={listening ? "Recording… tap mic to send" : "Speak or type command…"}
               className="input !h-9 !py-1.5 text-xs"
             />
             <button
@@ -421,6 +483,18 @@ export default function VoiceAgentWidget() {
               <Send className="h-3.5 w-3.5" />
             </button>
           </form>
+
+          {listening && (
+            <div className="mt-2 flex items-center gap-2">
+              <span className="text-[11px] font-medium text-red-600">Mic live</span>
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-200">
+                <div
+                  className="h-full rounded-full bg-forest-600 transition-all duration-75"
+                  style={{ width: `${Math.max(8, micLevel)}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {cmdBusy && <p className="mt-2.5 text-xs text-forest-700">Thinking…</p>}
           {replyText && !cmdBusy && (
