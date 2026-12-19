@@ -1,49 +1,106 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense, type ComponentType, type ErrorInfo, type ReactNode } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Protected from "./components/Protected";
 import { BUYER_ROLES, SELLER_ROLES } from "./types";
 
-const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
-const BuyerDashboard = lazy(() => import("./pages/BuyerDashboard"));
-const FarmerDashboard = lazy(() => import("./pages/FarmerDashboard"));
-const HomePage = lazy(() => import("./pages/HomePage"));
-const IntelligencePage = lazy(() => import("./pages/IntelligencePage"));
-const ElevenLabsStudioPage = lazy(() => import("./pages/ElevenLabsStudioPage"));
-const ListingDetailPage = lazy(() => import("./pages/ListingDetailPage"));
-const LoginPage = lazy(() => import("./pages/LoginPage"));
-const MarketplacePage = lazy(() => import("./pages/MarketplacePage"));
-const MatchesPage = lazy(() => import("./pages/MatchesPage"));
-const NewListingPage = lazy(() => import("./pages/NewListingPage"));
-const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
-const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
-const RegisterPage = lazy(() => import("./pages/RegisterPage"));
-const StoragePage = lazy(() => import("./pages/StoragePage"));
-const StorageProviderDashboard = lazy(() => import("./pages/StorageProviderDashboard"));
-const SurplusPage = lazy(() => import("./pages/SurplusPage"));
-const TransportPage = lazy(() => import("./pages/TransportPage"));
-const TransportProviderDashboard = lazy(() => import("./pages/TransportProviderDashboard"));
+function lazyWithRetry<T extends ComponentType<any>>(importer: () => Promise<{ default: T }>) {
+  return lazy(async () => {
+    const key = "harvestai_chunk_reloaded";
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem(key);
+      return mod;
+    } catch (err) {
+      if (!sessionStorage.getItem(key)) {
+        sessionStorage.setItem(key, "1");
+        window.location.reload();
+        return new Promise<{ default: T }>(() => undefined);
+      }
+      throw err;
+    }
+  });
+}
 
-const CropRecommendationPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.CropRecommendationPage })));
-const SpoilageGuardPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.SpoilageGuardPage })));
-const ProfitCalculatorPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.ProfitCalculatorPage })));
-const NPKAdvisorPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.NPKAdvisorPage })));
-const GovtSchemesPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.GovtSchemesPage })));
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
 
-const AboutPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.AboutPage })));
-const HowItWorksPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.HowItWorksPage })));
-const FeaturesPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.FeaturesPage })));
-const PricingPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.PricingPage })));
-const ContactPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.ContactPage })));
-const ForgotPasswordPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.ForgotPasswordPage })));
-const VerifyProfilePage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.VerifyProfilePage })));
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Prevent silent blank screen on unexpected runtime or chunk errors.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-[60vh] items-center justify-center px-4">
+          <div className="max-w-md rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-sm">
+            <h2 className="text-lg font-bold text-forest-950">Something went wrong loading this view</h2>
+            <p className="mt-2 text-sm text-stone-600">
+              A new update may have been deployed or a temporary loading error occurred.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                sessionStorage.removeItem("harvestai_chunk_reloaded");
+                window.location.reload();
+              }}
+              className="btn-primary mt-4"
+            >
+              Reload page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const AdminDashboard = lazyWithRetry(() => import("./pages/AdminDashboard"));
+const BuyerDashboard = lazyWithRetry(() => import("./pages/BuyerDashboard"));
+const FarmerDashboard = lazyWithRetry(() => import("./pages/FarmerDashboard"));
+const HomePage = lazyWithRetry(() => import("./pages/HomePage"));
+const IntelligencePage = lazyWithRetry(() => import("./pages/IntelligencePage"));
+const ElevenLabsStudioPage = lazyWithRetry(() => import("./pages/ElevenLabsStudioPage"));
+const ListingDetailPage = lazyWithRetry(() => import("./pages/ListingDetailPage"));
+const LoginPage = lazyWithRetry(() => import("./pages/LoginPage"));
+const MarketplacePage = lazyWithRetry(() => import("./pages/MarketplacePage"));
+const MatchesPage = lazyWithRetry(() => import("./pages/MatchesPage"));
+const NewListingPage = lazyWithRetry(() => import("./pages/NewListingPage"));
+const NotFoundPage = lazyWithRetry(() => import("./pages/NotFoundPage"));
+const NotificationsPage = lazyWithRetry(() => import("./pages/NotificationsPage"));
+const RegisterPage = lazyWithRetry(() => import("./pages/RegisterPage"));
+const StoragePage = lazyWithRetry(() => import("./pages/StoragePage"));
+const StorageProviderDashboard = lazyWithRetry(() => import("./pages/StorageProviderDashboard"));
+const SurplusPage = lazyWithRetry(() => import("./pages/SurplusPage"));
+const TransportPage = lazyWithRetry(() => import("./pages/TransportPage"));
+const TransportProviderDashboard = lazyWithRetry(() => import("./pages/TransportProviderDashboard"));
+
+const CropRecommendationPage = lazyWithRetry(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.CropRecommendationPage })));
+const SpoilageGuardPage = lazyWithRetry(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.SpoilageGuardPage })));
+const ProfitCalculatorPage = lazyWithRetry(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.ProfitCalculatorPage })));
+const NPKAdvisorPage = lazyWithRetry(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.NPKAdvisorPage })));
+const GovtSchemesPage = lazyWithRetry(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.GovtSchemesPage })));
+
+const AboutPage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.AboutPage })));
+const HowItWorksPage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.HowItWorksPage })));
+const FeaturesPage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.FeaturesPage })));
+const PricingPage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.PricingPage })));
+const ContactPage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.ContactPage })));
+const ForgotPasswordPage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.ForgotPasswordPage })));
+const VerifyProfilePage = lazyWithRetry(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.VerifyProfilePage })));
 
 const TRADE_ROLES = [...SELLER_ROLES, ...BUYER_ROLES, "admin"];
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-stone-500">Loading…</div>}>
-      <Routes>
+    <AppErrorBoundary>
+      <Suspense fallback={<div className="p-8 text-sm text-stone-500">Loading…</div>}>
+        <Routes>
         <Route element={<Layout />}>
           {/* Public & Info Pages */}
           <Route path="/" element={<HomePage />} />
@@ -127,6 +184,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
-    </Suspense>
+      </Suspense>
+    </AppErrorBoundary>
   );
 }
