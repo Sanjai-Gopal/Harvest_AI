@@ -37,6 +37,12 @@ Add `ELEVENLABS_API_KEY` to the backend environment to enable voice generation, 
 | Tests | pytest + FastAPI TestClient; Playwright Chromium |
 | Deployment | Backend/frontend Dockerfiles, nginx SPA/API proxy, Compose with PostgreSQL/healthchecks/volumes (configuration validated; daemon unavailable for runtime test) |
 
+## GitHub Pages deployment
+
+The frontend is deployed to [GitHub Pages](https://sanjai-gopal.github.io/Harvest_AI/) by `.github/workflows/pages.yml` whenever changes are pushed to `main`. Pages hosts static files only; the FastAPI backend and database must be deployed separately for login, listings, and other API-backed features to work.
+
+To connect a separately hosted backend, add the repository Actions variable `VITE_API_BASE_URL` with its public origin (for example, `https://api.example.com`, without a trailing slash). Configure that backend to allow requests from `https://sanjai-gopal.github.io`. Until it is set, the frontend shows an explicit backend-not-configured error when an API-backed action is used.
+
 ## Repository layout
 
 ```text

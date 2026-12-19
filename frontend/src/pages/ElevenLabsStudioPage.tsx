@@ -1,5 +1,5 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, getToken } from "../lib/api";
+import { api, apiUrl, getToken } from "../lib/api";
 
 type Voice = { voice_id: string; name: string; category?: string };
 type Status = { configured: boolean; agent_ready: boolean };
@@ -11,7 +11,7 @@ const labelClass = "mb-1.5 block text-sm font-medium text-forest-900";
 
 async function requestAudio(path: string, body: FormData | Record<string, unknown>): Promise<string> {
   const token = getToken();
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(apiUrl(path), {
     method: "POST",
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -122,7 +122,7 @@ export default function ElevenLabsStudioPage() {
     const form = new FormData();
     form.append("file", file);
     const token = getToken();
-    const response = await fetch("/api/elevenlabs/transcribe", {
+    const response = await fetch(apiUrl("/elevenlabs/transcribe"), {
       method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
     });
     const result = await response.json();

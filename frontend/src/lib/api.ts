@@ -1,6 +1,7 @@
 /* Thin typed fetch wrapper around the HarvestAI FastAPI backend. */
 
-const API_BASE = "/api";
+const apiOrigin = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
+const API_BASE = apiOrigin ? `${apiOrigin}/api` : import.meta.env.DEV ? "/api" : null;
 const TOKEN_KEY = "harvestai_token";
 
 export class ApiError extends Error {
@@ -10,6 +11,13 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
   }
+}
+
+export function apiUrl(path: string): string {
+  if (!API_BASE) {
+    throw new ApiError(0, "The HarvestAI backend is not configured for this deployment. Set the VITE_API_BASE_URL repository variable.");
+  }
+  return `${API_BASE}${path}`;
 }
 
 export function getToken(): string | null {
@@ -60,9 +68,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   if (token) headers.Authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
 
+  const url = apiUrl(path);
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(url, {
       method: options.method ?? "GET",
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,

@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 // The dev server proxies API and uploads to the FastAPI backend so the
 // frontend can use same-origin relative URLs in development.
 export default defineConfig({
+  base: process.env.GITHUB_PAGES === "true" ? "/Harvest_AI/" : "/",
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
