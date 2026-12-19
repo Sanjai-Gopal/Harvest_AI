@@ -40,7 +40,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("farmer");
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
-  const [cognitoCfg, setCognitoCfg] = useState<{ domain: string; clientId: string } | null>(null);
   const [firebaseCfg, setFirebaseCfg] = useState<FirebaseCfg | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,45 +65,18 @@ export default function LoginPage() {
     api<{
       google_enabled: boolean;
       google_client_id: string | null;
-      cognito_enabled?: boolean;
-      cognito_domain?: string | null;
-      cognito_client_id?: string | null;
       firebase_enabled?: boolean;
       firebase_config?: FirebaseCfg | null;
       sms_provider?: string;
     }>("/auth/providers")
       .then((p) => {
         if (p.google_enabled && p.google_client_id) setGoogleClientId(p.google_client_id);
-        if (p.cognito_enabled && p.cognito_domain && p.cognito_client_id) {
-          setCognitoCfg({ domain: p.cognito_domain, clientId: p.cognito_client_id });
-        }
         if (p.firebase_enabled && p.firebase_config) {
           setFirebaseCfg(p.firebase_config);
         }
       })
       .catch(() => undefined);
   }, []);
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const code = params.get("code");
-    if (!code) return;
-    const savedRole = sessionStorage.getItem("harvestai_cognito_role") || role;
-    const redirectUri = `${window.location.origin}/login`;
-    setBusy(true);
-    setError("");
-    api<AuthResponse>("/auth/cognito/exchange", {
-      method: "POST",
-      body: { code, redirect_uri: redirectUri, role: savedRole },
-    })
-      .then((auth) => {
-        sessionStorage.removeItem("harvestai_cognito_role");
-        const u = setSession(auth);
-        navigate(from ?? homeForRole(u.role), { replace: true });
-      })
-      .catch((err) => setError(errorMessage(err)))
-      .finally(() => setBusy(false));
-  }, [location.search, from, navigate, role, setSession]);
 
   useEffect(() => {
     if (!googleClientId || !googleBtnRef.current) return;
@@ -413,28 +385,12 @@ export default function LoginPage() {
           </form>
           )}
 
-          {(googleClientId || cognitoCfg) && (
+          {googleClientId && (
             <div className="mt-5 space-y-3 border-t border-stone-100 pt-4">
-              {cognitoCfg && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    sessionStorage.setItem("harvestai_cognito_role", role);
-                    const redirectUri = encodeURIComponent(`${window.location.origin}/login`);
-                    window.location.href = `${cognitoCfg.domain.replace(/\/$/, "")}/login?client_id=${encodeURIComponent(cognitoCfg.clientId)}&response_type=code&scope=email+openid+phone&redirect_uri=${redirectUri}`;
-                  }}
-                  className="btn-secondary w-full"
-                >
-                  Continue with AWS Cognito (Phone / Email OTP)
-                </button>
-              )}
-              {googleClientId && (
-                <div>
-                  <p className="mb-2 text-xs text-stone-500">Or continue with Google:</p>
-                  <div ref={googleBtnRef} />
-                </div>
-              )}
+              <div>
+                <p className="mb-2 text-xs text-stone-500">Or continue with Google:</p>
+                <div ref={googleBtnRef} />
+              </div>
             </div>
           )}
 
