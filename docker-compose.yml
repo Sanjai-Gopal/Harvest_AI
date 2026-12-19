@@ -18,6 +18,8 @@ services:
 
   backend:
     build: ./backend
+    env_file:
+      - .env
     environment:
       ENVIRONMENT: ${ENVIRONMENT:-development}
       DEBUG: ${DEBUG:-true}
