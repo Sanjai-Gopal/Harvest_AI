@@ -6,13 +6,26 @@ import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import NotificationBell from "./NotificationBell";
 import VoiceAgentWidget from "./VoiceAgentWidget";
 
-function LeafLogo() {
+function BrandLogo() {
   return (
-    <img
-      src="/images/harvestai-logo-photo.webp"
-      alt="HarvestAI"
-      className="h-9 w-9 rounded-xl object-cover shadow-sm ring-1 ring-forest-900/10"
-    />
+    <span className="inline-flex items-center gap-2.5 select-none">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-forest-950 shadow-xs">
+        <svg viewBox="0 0 32 32" className="h-6 w-6" fill="none" aria-hidden="true">
+          <path d="M8.5 9v14M23.5 9v14M8.5 16h15" stroke="#fbf9f4" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M7.5 24.5c4.8 3.2 12.2 3.2 17-0.5" stroke="#f59e0b" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M21.8 22.8l3.2 0.8-0.8 3.1" stroke="#f59e0b" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+      <span className="relative inline-flex flex-col leading-none">
+        <span className="font-display text-[19px] font-extrabold tracking-[-0.03em] text-forest-950">
+          Harvest<span className="text-forest-600">AI</span>
+        </span>
+        <svg viewBox="0 0 96 10" className="mt-0.5 h-2 w-full overflow-visible" fill="none" aria-hidden="true">
+          <path d="M3 2.5c26 7 60 7 86-0.5" stroke="#d97706" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M84.5 0.6l5.2 1.2-1.8 4.8" stroke="#d97706" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </span>
+    </span>
   );
 }
 
@@ -30,7 +43,6 @@ const AI_TOOL_LINKS: Array<{ to: string; label: string; roles?: string[]; public
   { to: "/ai/profit-calculator", label: "Profit Calc", roles: ["farmer", "fpo_admin"] },
   { to: "/ai/crop-health", label: "Spoilage Guard", roles: ["farmer", "fpo_admin", "storage_provider"] },
   { to: "/ai/npk-advisor", label: "NPK & Schemes / MSP", roles: ["farmer", "fpo_admin"] },
-  { to: "/elevenlabs", label: "ElevenLabs Studio", authOnly: true },
 ];
 
 export default function Layout() {
@@ -93,9 +105,8 @@ export default function Layout() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-cream-50/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-            <LeafLogo />
-            <span className="font-display text-xl font-semibold tracking-tight text-forest-950">HarvestAI</span>
+          <Link to="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
+            <BrandLogo />
           </Link>
 
           <nav className="hidden min-w-0 items-center gap-0.5 lg:flex" aria-label="Primary">
@@ -283,12 +294,9 @@ export default function Layout() {
 
       <footer className="mt-16 border-t border-stone-200 bg-white/70">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <LeafLogo />
-            <div>
-              <p className="font-display text-base text-forest-950">HarvestAI</p>
-              <p className="text-xs">{t("From farm surplus to profitable sales.")}</p>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo />
+            <p className="hidden text-xs text-stone-500 sm:block">· {t("From farm surplus to profitable sales.")}</p>
           </div>
           <p className="max-w-xl text-xs leading-relaxed">
             {DEMO_TOOLS_ENABLED ? (
