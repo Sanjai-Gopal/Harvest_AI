@@ -4,11 +4,8 @@ import { initializeApp, getApps } from "firebase/app";
 import {
   createUserWithEmailAndPassword,
   getAuth,
-  RecaptchaVerifier,
   sendEmailVerification,
   signInWithEmailAndPassword,
-  signInWithPhoneNumber,
-  type ConfirmationResult,
 } from "firebase/auth";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
@@ -37,20 +34,14 @@ export default function LoginPage() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from;
 
-  const [mode, setMode] = useState<"password" | "otp" | "firebase_email">("password");
+  const [mode, setMode] = useState<"password" | "firebase_email">("password");
   const [fbEmailMode, setFbEmailMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [phone, setPhone] = useState("");
-  const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState("");
   const [role, setRole] = useState("farmer");
   const [googleClientId, setGoogleClientId] = useState<string | null>(null);
   const [cognitoCfg, setCognitoCfg] = useState<{ domain: string; clientId: string } | null>(null);
   const [firebaseCfg, setFirebaseCfg] = useState<FirebaseCfg | null>(null);
-  const [smsProvider, setSmsProvider] = useState<string>("dev_local");
-  const fbConfirmRef = useRef<ConfirmationResult | null>(null);
-  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -83,7 +74,6 @@ export default function LoginPage() {
       sms_provider?: string;
     }>("/auth/providers")
       .then((p) => {
-        if (p.sms_provider) setSmsProvider(p.sms_provider);
         if (p.google_enabled && p.google_client_id) setGoogleClientId(p.google_client_id);
         if (p.cognito_enabled && p.cognito_domain && p.cognito_client_id) {
           setCognitoCfg({ domain: p.cognito_domain, clientId: p.cognito_client_id });
@@ -164,96 +154,6 @@ export default function LoginPage() {
       navigate(from ?? homeForRole(loggedIn.role), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function formatE164(raw: string): string {
-    const cleaned = raw.trim().replace(/[\s-]/g, "");
-    if (cleaned.startsWith("+")) return cleaned;
-    if (/^\d{10}$/.test(cleaned)) return `+91${cleaned}`;
-    return `+${cleaned}`;
-  }
-
-  async function sendOtp() {
-    setBusy(true);
-    setError("");
-    setOtpSent("");
-    try {
-      if (firebaseCfg && smsProvider !== "twilio") {
-        const fbApp = getApps().length ? getApps()[0] : initializeApp(firebaseCfg);
-        const fbAuth = getAuth(fbApp);
-        if (recaptchaRef.current) {
-          try { recaptchaRef.current.clear(); } catch { /* ignore */ }
-          recaptchaRef.current = null;
-        }
-        const recaptchaEl = document.getElementById("firebase-recaptcha-container");
-        if (recaptchaEl) recaptchaEl.innerHTML = "";
-        const slot = document.createElement("div");
-        recaptchaEl?.appendChild(slot);
-        recaptchaRef.current = new RecaptchaVerifier(fbAuth, slot, { size: "invisible" });
-        const targetPhone = formatE164(phone);
-        try {
-          const confirmation = await signInWithPhoneNumber(fbAuth, targetPhone, recaptchaRef.current);
-          fbConfirmRef.current = confirmation;
-          setOtpSent(`SMS OTP sent via Firebase to ${targetPhone}.`);
-        } catch (fbErr: any) {
-          if (String(fbErr?.code || fbErr?.message || "").includes("billing-not-enabled")) {
-            fbConfirmRef.current = null;
-            const res = await api<{ message: string; dev_otp?: string }>("/auth/phone/send-otp", {
-              method: "POST",
-              body: { phone: targetPhone },
-            });
-            setOtpSent(`${res.message} (Firebase live SMS requires Blaze; using free local OTP)`);
-            if (res.dev_otp) setOtp(res.dev_otp);
-          } else {
-            throw fbErr;
-          }
-        }
-      } else {
-        const res = await api<{ message: string; dev_otp?: string }>("/auth/phone/send-otp", {
-          method: "POST",
-          body: { phone: formatE164(phone) },
-        });
-        setOtpSent(res.message);
-        if (res.dev_otp) setOtp(res.dev_otp);
-      }
-    } catch (err: any) {
-      if (recaptchaRef.current) {
-        recaptchaRef.current.clear();
-        recaptchaRef.current = null;
-      }
-      setError(err?.message || errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function verifyOtp(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      if (firebaseCfg && fbConfirmRef.current) {
-        const cred = await fbConfirmRef.current.confirm(otp.trim());
-        const idToken = await cred.user.getIdToken();
-        const res = await api<AuthResponse>("/auth/firebase-phone", {
-          method: "POST",
-          body: { id_token: idToken, role },
-        });
-        const loggedIn = setSession(res);
-        navigate(from ?? homeForRole(loggedIn.role), { replace: true });
-      } else {
-        const res = await api<AuthResponse>("/auth/phone/verify-otp", {
-          method: "POST",
-          body: { phone: formatE164(phone), otp, role },
-        });
-        const loggedIn = setSession(res);
-        navigate(from ?? homeForRole(loggedIn.role), { replace: true });
-      }
-    } catch (err: any) {
-      setError(err?.message || errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -344,10 +244,7 @@ export default function LoginPage() {
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" onClick={() => setMode("password")} className={mode === "password" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>
-              {t("Email / Phone")}
-            </button>
-            <button type="button" onClick={() => setMode("otp")} className={mode === "otp" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>
-              {smsProvider === "twilio" ? "Phone OTP (Twilio SMS)" : firebaseCfg ? "Phone OTP (Firebase)" : "Phone OTP"}
+              {t("Email")}
             </button>
             {firebaseCfg && (
               <button type="button" onClick={() => setMode("firebase_email")} className={mode === "firebase_email" ? "btn-primary !py-1.5 text-xs" : "btn-secondary !py-1.5 text-xs"}>
@@ -396,39 +293,6 @@ export default function LoginPage() {
             {error && <ErrorBanner message={error} />}
             <button type="submit" className="btn-primary w-full" disabled={busy}>
               {busy ? "Authenticating…" : fbEmailMode === "signup" ? "Create Firebase Account & Verify" : "Sign In with Firebase Email"}
-            </button>
-          </form>
-          ) : mode === "otp" ? (
-          <form onSubmit={verifyOtp} className="mt-6 space-y-4">
-            <div>
-              <label className="label" htmlFor="login-phone">Phone Number</label>
-              <div className="flex gap-2">
-                <input id="login-phone" type="tel" required className="input flex-1" placeholder="+919876543210" value={phone} onChange={(e) => setPhone(e.target.value)} />
-                <button type="button" onClick={() => void sendOtp()} disabled={busy || !phone.trim()} className="btn-secondary shrink-0">Send OTP</button>
-              </div>
-              {otpSent && <p className="mt-1.5 text-xs text-forest-700">{otpSent}</p>}
-            </div>
-            <div>
-              <label className="label" htmlFor="login-otp">6-Digit OTP</label>
-              <input id="login-otp" type="text" required className="input" placeholder="123456" value={otp} onChange={(e) => setOtp(e.target.value)} />
-            </div>
-            <div>
-              <label className="label" htmlFor="login-role">Role (for new account)</label>
-              <select id="login-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
-                <option value="farmer">Farmer</option>
-                <option value="buyer">Buyer</option>
-                <option value="wholesaler">Wholesaler</option>
-                <option value="retailer">Retailer</option>
-                <option value="processor">Food Processor</option>
-                <option value="fpo_admin">FPO Admin</option>
-                <option value="storage_provider">Storage Provider</option>
-                <option value="transport_provider">Transport Provider</option>
-              </select>
-            </div>
-            <div id="firebase-recaptcha-container" />
-            {error && <ErrorBanner message={error} />}
-            <button type="submit" className="btn-primary w-full" disabled={busy}>
-              {busy ? "Verifying…" : "Verify OTP & Continue"}
             </button>
           </form>
           ) : (

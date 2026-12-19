@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
-import { errorMessage } from "../lib/api";
+import { api, errorMessage } from "../lib/api";
 import { LANGUAGES, useI18n } from "../lib/i18n";
-import type { RegisterPayload } from "../types";
+import type { AuthResponse, RegisterPayload } from "../types";
 import { ErrorBanner } from "../components/ui";
 
 const ROLE_OPTIONS = [
@@ -20,7 +20,7 @@ const ROLE_OPTIONS = [
 const BUYER_ROLE_SET = new Set(["buyer", "wholesaler", "retailer", "processor"]);
 
 export default function RegisterPage() {
-  const { user, register } = useAuth();
+  const { user, register, setSession } = useAuth();
   const { language, setLanguage, t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -30,7 +30,8 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
   // Farmer fields
   const [farmName, setFarmName] = useState("");
@@ -56,6 +57,53 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    api<{ google_enabled: boolean; google_client_id: string | null }>("/auth/providers")
+      .then((p) => {
+        if (p.google_enabled && p.google_client_id) setGoogleClientId(p.google_client_id);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!googleClientId || !googleBtnRef.current) return;
+    const renderBtn = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response: { credential?: string }) => {
+          if (!response.credential) return;
+          setBusy(true);
+          setError("");
+          try {
+            const auth = await api<AuthResponse>("/auth/google", {
+              method: "POST",
+              body: { id_token: response.credential, role, preferred_language: language },
+            });
+            const u = setSession(auth);
+            navigate(homeForRole(u.role), { replace: true });
+          } catch (err) {
+            setError(errorMessage(err));
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = "";
+      window.google.accounts.id.renderButton(googleBtnRef.current, { theme: "outline", size: "large", text: "signup_with", width: 320 });
+    };
+    if (window.google?.accounts?.id) {
+      renderBtn();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = renderBtn;
+    document.head.appendChild(script);
+  }, [googleClientId, role, language, navigate, setSession]);
+
   const isSeller = role === "farmer" || role === "fpo_admin";
   const isBuyer = BUYER_ROLE_SET.has(role);
   const isStorageProvider = role === "storage_provider";
@@ -71,7 +119,7 @@ export default function RegisterPage() {
       email: email.trim(),
       password,
       full_name: fullName.trim(),
-      phone: phone.trim(),
+      phone: "",
       preferred_language: language,
     };
     if (isSeller) {
@@ -100,7 +148,7 @@ export default function RegisterPage() {
       payload.storage_profile = {
         company_name: providerCompany.trim(),
         contact_person: fullName.trim(),
-        contact_phone: phone.trim(),
+        contact_phone: "",
         district: district.trim(),
         state: stateName.trim(),
         service_areas: serviceAreas.split(",").map((item) => item.trim()).filter(Boolean),
@@ -166,12 +214,6 @@ export default function RegisterPage() {
               {t("Full name")}
             </label>
             <input id="reg-name" className="input" required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Murugan Selvam" />
-          </div>
-          <div>
-            <label className="label" htmlFor="reg-phone">
-              {t("Phone")}
-            </label>
-            <input id="reg-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile number" />
           </div>
           <div>
             <label className="label" htmlFor="reg-email">
@@ -329,6 +371,13 @@ export default function RegisterPage() {
         )}
 
         {error && <ErrorBanner message={error} />}
+
+        {googleClientId && (
+          <div className="border-t border-stone-100 pt-5">
+            <p className="mb-2 text-xs font-medium text-stone-600">Or sign up instantly with Google (uses your selected role above):</p>
+            <div ref={googleBtnRef} />
+          </div>
+        )}
 
         <div className="flex flex-col-reverse gap-3 border-t border-stone-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-stone-600">
