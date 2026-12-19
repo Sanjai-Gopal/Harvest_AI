@@ -151,7 +151,7 @@ export default function Layout() {
             )}
           </nav>
 
-          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
             {user && <NotificationBell />}
             <label className="sr-only" htmlFor="language-select">
               {t("Language")}
@@ -159,7 +159,7 @@ export default function Layout() {
             <select
               id="language-select"
               aria-label={t("Language")}
-              className="input !w-auto !px-2.5 !py-1.5 text-xs"
+              className="h-9 rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-forest-950 shadow-xs transition hover:border-forest-300 focus:border-forest-600 focus:outline-none"
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
             >
@@ -171,14 +171,15 @@ export default function Layout() {
             </select>
             {user ? (
               <>
-                <div className="mr-1 max-w-[130px] text-right">
-                  <p className="truncate text-sm font-semibold leading-tight text-forest-950">{user.full_name}</p>
-                  <p className="truncate text-[11px] uppercase tracking-wide text-stone-500">{t(user.role_label)}</p>
+                <span className="h-5 w-px bg-stone-200" aria-hidden />
+                <div className="max-w-[136px] text-right leading-tight">
+                  <p className="truncate text-[13px] font-semibold text-forest-950">{user.full_name}</p>
+                  <p className="truncate text-[10px] font-medium uppercase tracking-wider text-stone-500">{t(user.role_label)}</p>
                 </div>
                 <button
                   type="button"
                   data-testid="sign-out"
-                  className="btn-secondary shrink-0 whitespace-nowrap !px-3 !py-1.5 text-xs"
+                  className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-stone-200 bg-white px-3.5 text-xs font-semibold text-forest-950 shadow-xs transition hover:border-forest-300 hover:bg-forest-50"
                   onClick={handleSignOut}
                 >
                   {t("Sign out")}

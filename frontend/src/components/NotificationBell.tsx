@@ -84,8 +84,8 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={container}>
-      <button id="notification-bell" type="button" className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 bg-white/70 text-forest-900 hover:bg-forest-50" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={open} onClick={() => void toggle()}>
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+      <button id="notification-bell" type="button" className="relative flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-forest-900 shadow-xs transition hover:border-forest-300 hover:bg-forest-50" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`} aria-expanded={open} onClick={() => void toggle()}>
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
         {unread > 0 && <span data-testid="notification-unread" className="absolute -right-1.5 -top-1.5 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {open && (
