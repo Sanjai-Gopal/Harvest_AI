@@ -1,111 +1,132 @@
+import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import Protected from "./components/Protected";
-import AdminDashboard from "./pages/AdminDashboard";
-import BuyerDashboard from "./pages/BuyerDashboard";
-import FarmerDashboard from "./pages/FarmerDashboard";
-import HomePage from "./pages/HomePage";
-import IntelligencePage from "./pages/IntelligencePage";
-import ElevenLabsStudioPage from "./pages/ElevenLabsStudioPage";
-import ListingDetailPage from "./pages/ListingDetailPage";
-import LoginPage from "./pages/LoginPage";
-import MarketplacePage from "./pages/MarketplacePage";
-import MatchesPage from "./pages/MatchesPage";
-import NewListingPage from "./pages/NewListingPage";
-import NotFoundPage from "./pages/NotFoundPage";
-import NotificationsPage from "./pages/NotificationsPage";
-import RegisterPage from "./pages/RegisterPage";
-import StoragePage from "./pages/StoragePage";
-import StorageProviderDashboard from "./pages/StorageProviderDashboard";
-import SurplusPage from "./pages/SurplusPage";
-import TransportPage from "./pages/TransportPage";
-import TransportProviderDashboard from "./pages/TransportProviderDashboard";
 import { BUYER_ROLES, SELLER_ROLES } from "./types";
+
+const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
+const BuyerDashboard = lazy(() => import("./pages/BuyerDashboard"));
+const FarmerDashboard = lazy(() => import("./pages/FarmerDashboard"));
+const HomePage = lazy(() => import("./pages/HomePage"));
+const IntelligencePage = lazy(() => import("./pages/IntelligencePage"));
+const ElevenLabsStudioPage = lazy(() => import("./pages/ElevenLabsStudioPage"));
+const ListingDetailPage = lazy(() => import("./pages/ListingDetailPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const MarketplacePage = lazy(() => import("./pages/MarketplacePage"));
+const MatchesPage = lazy(() => import("./pages/MatchesPage"));
+const NewListingPage = lazy(() => import("./pages/NewListingPage"));
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const RegisterPage = lazy(() => import("./pages/RegisterPage"));
+const StoragePage = lazy(() => import("./pages/StoragePage"));
+const StorageProviderDashboard = lazy(() => import("./pages/StorageProviderDashboard"));
+const SurplusPage = lazy(() => import("./pages/SurplusPage"));
+const TransportPage = lazy(() => import("./pages/TransportPage"));
+const TransportProviderDashboard = lazy(() => import("./pages/TransportProviderDashboard"));
+
+const CropRecommendationPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.CropRecommendationPage })));
+const SpoilageGuardPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.SpoilageGuardPage })));
+const ProfitCalculatorPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.ProfitCalculatorPage })));
+const NPKAdvisorPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.NPKAdvisorPage })));
+const GovtSchemesPage = lazy(() => import("./pages/AgronomyToolsPage").then((m) => ({ default: m.GovtSchemesPage })));
+
+const AboutPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.AboutPage })));
+const HowItWorksPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.HowItWorksPage })));
+const FeaturesPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.FeaturesPage })));
+const PricingPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.PricingPage })));
+const ContactPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.ContactPage })));
+const ForgotPasswordPage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.ForgotPasswordPage })));
+const VerifyProfilePage = lazy(() => import("./pages/PublicInfoPages").then((m) => ({ default: m.VerifyProfilePage })));
+
+const TRADE_ROLES = [...SELLER_ROLES, ...BUYER_ROLES, "admin"];
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/marketplace" element={<MarketplacePage />} />
-        <Route path="/marketplace/:id" element={<ListingDetailPage />} />
-        <Route path="/surplus" element={<SurplusPage />} />
-        <Route path="/intelligence" element={<IntelligencePage />} />
-        <Route path="/elevenlabs" element={<Protected><ElevenLabsStudioPage /></Protected>} />
-        <Route path="/storage" element={<StoragePage />} />
-        <Route path="/transport" element={<TransportPage />} />
+    <Suspense fallback={<div className="p-8 text-sm text-stone-500">Loading…</div>}>
+      <Routes>
+        <Route element={<Layout />}>
+          {/* Public & Info Pages */}
+          <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/how-it-works" element={<HowItWorksPage />} />
+          <Route path="/features" element={<FeaturesPage />} />
+          <Route path="/marketplace-preview" element={<MarketplacePage />} />
+          <Route path="/pricing" element={<PricingPage />} />
+          <Route path="/contact" element={<ContactPage />} />
 
-        <Route
-          path="/notifications"
-          element={
-            <Protected>
-              <NotificationsPage />
-            </Protected>
-          }
-        />
-        <Route
-          path="/storage/provider"
-          element={
-            <Protected roles={["storage_provider"]}>
-              <StorageProviderDashboard />
-            </Protected>
-          }
-        />
-        <Route
-          path="/transport/provider"
-          element={
-            <Protected roles={["transport_provider"]}>
-              <TransportProviderDashboard />
-            </Protected>
-          }
-        />
+          {/* Authentication */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/register/farmer" element={<RegisterPage />} />
+          <Route path="/register/buyer" element={<RegisterPage />} />
+          <Route path="/register/organization" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/verify-profile" element={<Protected><VerifyProfilePage /></Protected>} />
 
-        <Route
-          path="/farmer"
-          element={
-            <Protected roles={SELLER_ROLES}>
-              <FarmerDashboard />
-            </Protected>
-          }
-        />
-        <Route
-          path="/farmer/listings/new"
-          element={
-            <Protected roles={SELLER_ROLES}>
-              <NewListingPage />
-            </Protected>
-          }
-        />
-        <Route
-          path="/farmer/listings/:id/matches"
-          element={
-            <Protected roles={SELLER_ROLES}>
-              <MatchesPage />
-            </Protected>
-          }
-        />
-        <Route
-          path="/buyer"
-          element={
-            <Protected roles={BUYER_ROLES}>
-              <BuyerDashboard />
-            </Protected>
-          }
-        />
+          {/* Marketplace & Buyer */}
+          <Route path="/marketplace" element={<MarketplacePage />} />
+          <Route path="/marketplace/:id" element={<ListingDetailPage />} />
+          <Route path="/buyer" element={<Protected roles={BUYER_ROLES}><BuyerDashboard /></Protected>} />
+          <Route path="/buyer/dashboard" element={<Protected roles={BUYER_ROLES}><BuyerDashboard /></Protected>} />
+          <Route path="/buyer/browse" element={<Protected roles={BUYER_ROLES}><MarketplacePage /></Protected>} />
+          <Route path="/buyer/search" element={<Protected roles={BUYER_ROLES}><MarketplacePage /></Protected>} />
+          <Route path="/buyer/products/:id" element={<Protected roles={BUYER_ROLES}><ListingDetailPage /></Protected>} />
+          <Route path="/buyer/requests" element={<Protected roles={BUYER_ROLES}><BuyerDashboard /></Protected>} />
+          <Route path="/buyer/orders" element={<Protected roles={BUYER_ROLES}><BuyerDashboard /></Protected>} />
 
-        <Route
-          path="/admin"
-          element={
-            <Protected roles={["admin"]}>
-              <AdminDashboard />
-            </Protected>
-          }
-        />
+          {/* Farmer */}
+          <Route path="/farmer" element={<Protected roles={SELLER_ROLES}><FarmerDashboard /></Protected>} />
+          <Route path="/farmer/dashboard" element={<Protected roles={SELLER_ROLES}><FarmerDashboard /></Protected>} />
+          <Route path="/farmer/listings/new" element={<Protected roles={SELLER_ROLES}><NewListingPage /></Protected>} />
+          <Route path="/farmer/add-listing" element={<Protected roles={SELLER_ROLES}><NewListingPage /></Protected>} />
+          <Route path="/farmer/listings" element={<Protected roles={SELLER_ROLES}><FarmerDashboard /></Protected>} />
+          <Route path="/farmer/stock" element={<Protected roles={SELLER_ROLES}><FarmerDashboard /></Protected>} />
+          <Route path="/farmer/requests" element={<Protected roles={SELLER_ROLES}><FarmerDashboard /></Protected>} />
+          <Route path="/farmer/orders" element={<Protected roles={SELLER_ROLES}><FarmerDashboard /></Protected>} />
+          <Route path="/farmer/listings/:id/matches" element={<Protected roles={SELLER_ROLES}><MatchesPage /></Protected>} />
 
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+          {/* AI & Agronomy Intelligence */}
+          <Route path="/intelligence" element={<Protected roles={TRADE_ROLES}><IntelligencePage /></Protected>} />
+          <Route path="/ai/assistant" element={<Protected><IntelligencePage /></Protected>} />
+          <Route path="/ai/price-intelligence" element={<Protected roles={TRADE_ROLES}><IntelligencePage /></Protected>} />
+          <Route path="/ai/price-comparison" element={<Protected roles={TRADE_ROLES}><IntelligencePage /></Protected>} />
+          <Route path="/ai/price-forecast" element={<Protected roles={TRADE_ROLES}><IntelligencePage /></Protected>} />
+          <Route path="/ai/demand-forecast" element={<Protected roles={TRADE_ROLES}><IntelligencePage /></Protected>} />
+          <Route path="/ai/buyer-matching" element={<Protected roles={SELLER_ROLES}><MatchesPage /></Protected>} />
+          <Route path="/ai/crop-recommendation" element={<Protected roles={SELLER_ROLES}><CropRecommendationPage /></Protected>} />
+          <Route path="/ai/crop-health" element={<Protected roles={[...SELLER_ROLES, "storage_provider"]}><SpoilageGuardPage /></Protected>} />
+          <Route path="/ai/profit-calculator" element={<Protected roles={SELLER_ROLES}><ProfitCalculatorPage /></Protected>} />
+          <Route path="/ai/npk-advisor" element={<Protected roles={SELLER_ROLES}><NPKAdvisorPage /></Protected>} />
+          <Route path="/ai/govt-schemes" element={<Protected roles={SELLER_ROLES}><GovtSchemesPage /></Protected>} />
+          <Route path="/elevenlabs" element={<Protected><ElevenLabsStudioPage /></Protected>} />
+
+          {/* Surplus */}
+          <Route path="/surplus" element={<SurplusPage />} />
+          <Route path="/surplus/dashboard" element={<Protected roles={TRADE_ROLES}><SurplusPage /></Protected>} />
+          <Route path="/surplus/create" element={<Protected roles={SELLER_ROLES}><SurplusPage /></Protected>} />
+          <Route path="/surplus/nearby" element={<Protected roles={[...BUYER_ROLES, "fpo_admin", "admin"]}><SurplusPage /></Protected>} />
+          <Route path="/surplus/urgent" element={<Protected roles={[...BUYER_ROLES, "fpo_admin", "admin"]}><SurplusPage /></Protected>} />
+
+          {/* Storage & Transport */}
+          <Route path="/storage" element={<StoragePage />} />
+          <Route path="/storage/find" element={<StoragePage />} />
+          <Route path="/storage/book" element={<Protected roles={[...SELLER_ROLES, ...BUYER_ROLES]}><StoragePage /></Protected>} />
+          <Route path="/storage/provider" element={<Protected roles={["storage_provider"]}><StorageProviderDashboard /></Protected>} />
+          <Route path="/storage/dashboard" element={<Protected roles={["storage_provider"]}><StorageProviderDashboard /></Protected>} />
+
+          <Route path="/transport" element={<TransportPage />} />
+          <Route path="/transport/book" element={<Protected roles={[...SELLER_ROLES, ...BUYER_ROLES, "transport_provider"]}><TransportPage /></Protected>} />
+          <Route path="/transport/provider" element={<Protected roles={["transport_provider"]}><TransportProviderDashboard /></Protected>} />
+          <Route path="/transport/dashboard" element={<Protected roles={["transport_provider"]}><TransportProviderDashboard /></Protected>} />
+
+          {/* Notifications & Admin */}
+          <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
+          <Route path="/admin" element={<Protected roles={["admin"]}><AdminDashboard /></Protected>} />
+          <Route path="/admin/analytics" element={<Protected roles={["admin"]}><AdminDashboard /></Protected>} />
+
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }

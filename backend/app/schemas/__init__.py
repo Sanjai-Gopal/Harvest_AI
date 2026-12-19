@@ -104,6 +104,45 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class PhoneOtpSendRequest(BaseModel):
+    phone: str = Field(min_length=7, max_length=32)
+
+
+class PhoneOtpVerifyRequest(BaseModel):
+    phone: str = Field(min_length=7, max_length=32)
+    otp: str = Field(min_length=4, max_length=12)
+    full_name: str = ""
+    role: str = "farmer"
+    preferred_language: Literal["en", "ta", "hi"] = "en"
+
+
+class GoogleAuthRequest(BaseModel):
+    id_token: str = Field(min_length=10)
+    role: str = "farmer"
+    preferred_language: Literal["en", "ta", "hi"] = "en"
+
+
+class CognitoExchangeRequest(BaseModel):
+    code: str = Field(min_length=4)
+    redirect_uri: str = Field(min_length=4)
+    role: str = "farmer"
+    preferred_language: Literal["en", "ta", "hi"] = "en"
+
+
+class FirebasePhoneAuthRequest(BaseModel):
+    id_token: str = Field(min_length=10)
+    full_name: str = ""
+    role: str = "farmer"
+    preferred_language: Literal["en", "ta", "hi"] = "en"
+
+
+class FirebaseEmailAuthRequest(BaseModel):
+    id_token: str = Field(min_length=10)
+    full_name: str = ""
+    role: str = "farmer"
+    preferred_language: Literal["en", "ta", "hi"] = "en"
+
+
 class ForgotPasswordRequest(BaseModel):
     email: str
 
@@ -270,6 +309,39 @@ class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     language: Literal["en", "ta", "hi"] = "en"
     context: dict = {}
+
+
+class CropRecommendationRequest(BaseModel):
+    soil_type: str = "Red Loam"
+    season: str = "Kharif"
+    temperature_c: float = 28.0
+    rainfall_mm: float = 750.0
+    location: str = "Tamil Nadu"
+
+
+class SpoilageRiskRequest(BaseModel):
+    crop_name: str = "Tomato"
+    storage_temp_c: float = 24.0
+    humidity_pct: float = 72.0
+    days_since_harvest: int = 2
+    packaging_type: str = "Plastic Crate"
+
+
+class ProfitCalculatorRequest(BaseModel):
+    crop_name: str = "Tomato"
+    quantity_kg: float = Field(default=1000.0, gt=0)
+    distance_km: float = Field(default=80.0, ge=0)
+    transport_rate_per_km: float = Field(default=18.0, ge=0)
+    storage_days: int = Field(default=3, ge=0)
+    storage_rate_per_tonne_day: float = Field(default=150.0, ge=0)
+
+
+class NPKAdvisorRequest(BaseModel):
+    nitrogen: float = Field(default=75.0, ge=0)
+    phosphorus: float = Field(default=35.0, ge=0)
+    potassium: float = Field(default=45.0, ge=0)
+    ph: float = Field(default=6.5, ge=0, le=14)
+    rainfall_mm: float = Field(default=700.0, ge=0)
 
 
 class ForecastRequest(BaseModel):

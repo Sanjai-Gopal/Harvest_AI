@@ -14,12 +14,16 @@ function LeafLogo() {
   );
 }
 
-const NAV_LINKS = [
-  { to: "/marketplace", label: "Marketplace" },
-  { to: "/surplus", label: "Surplus board" },
-  { to: "/storage", label: "Storage" },
-  { to: "/transport", label: "Transport" },
-  { to: "/intelligence", label: "Price intelligence" },
+const NAV_LINKS: Array<{ to: string; label: string; roles?: string[] }> = [
+  { to: "/marketplace", label: "Marketplace", roles: ["buyer", "wholesaler", "retailer", "processor", "admin"] },
+  { to: "/farmer/listings/new", label: "Add Listing", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/crop-recommendation", label: "Crop & Weather", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/profit-calculator", label: "Profit Calc", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/crop-health", label: "Spoilage Guard", roles: ["farmer", "fpo_admin", "storage_provider"] },
+  { to: "/surplus", label: "Surplus board", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"] },
+  { to: "/storage", label: "Storage", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "storage_provider", "admin"] },
+  { to: "/transport", label: "Transport", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "transport_provider", "admin"] },
+  { to: "/intelligence", label: "Price intelligence", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"] },
 ];
 
 export default function Layout() {
@@ -62,7 +66,7 @@ export default function Layout() {
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-            {NAV_LINKS.map((link) => (
+            {NAV_LINKS.filter((link) => !user || !link.roles || link.roles.includes(user.role)).map((link) => (
               <NavLink key={link.to} to={link.to} className={linkClass}>
                 {link.label}
               </NavLink>
