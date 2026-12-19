@@ -4,12 +4,15 @@ import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, Status
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import type { Order, Paginated, PurchaseRequest } from "../types";
 
 type Tab = "requests" | "orders";
 
 export default function BuyerDashboard() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>("requests");
   const [requests, setRequests] = useState<PurchaseRequest[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -192,7 +195,9 @@ export default function BuyerDashboard() {
       <PageHeader
         eyebrow={user?.role_label ? `${user.role_label} workspace` : "Buyer workspace"}
         title={`Hello, ${user?.full_name?.split(" ")[0] ?? "buyer"}`}
-        subtitle="Track the purchase requests you have sent, convert accepted requests into orders, confirm dispatch, pay through the labelled mock gateway and complete the deal."
+        subtitle={DEMO_TOOLS_ENABLED
+          ? "Track the purchase requests you have sent, convert accepted requests into orders, confirm dispatch, pay through the labelled mock gateway and complete the deal."
+          : t("A connected marketplace for growers, buyers and providers.")}
         actions={
           <Link to="/marketplace" className="btn-primary">
             Browse marketplace
@@ -554,17 +559,21 @@ export default function BuyerDashboard() {
                             </button>
                           )}
                           {order.status === "delivered" && order.payment_status !== "paid" && (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-amber !py-2 text-xs"
-                                disabled={busyKey !== null}
-                                onClick={() => payOrder(order)}
-                              >
-                                {busyKey === `order-${order.id}-pay` ? "Processing mock payment…" : `Pay ${inr(order.total_amount)} (mock gateway)`}
-                              </button>
-                              <span className="text-xs text-stone-500">Demo payment gateway — no real money moves. Payment is required before completion.</span>
-                            </>
+                            DEMO_TOOLS_ENABLED ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn-amber !py-2 text-xs"
+                                  disabled={busyKey !== null}
+                                  onClick={() => payOrder(order)}
+                                >
+                                  {busyKey === `order-${order.id}-pay` ? "Processing mock payment…" : `Pay ${inr(order.total_amount)} (mock gateway)`}
+                                </button>
+                                <span className="text-xs text-stone-500">Demo payment gateway — no real money moves. Payment is required before completion.</span>
+                              </>
+                            ) : (
+                              <p className="text-sm text-amber-800">{t("Payment processing is currently unavailable. The order cannot be completed online.")}</p>
+                            )
                           )}
                           {order.status === "delivered" && order.payment_status === "paid" && (
                             <button

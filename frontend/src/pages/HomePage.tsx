@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import type { DemoAccount, Listing, MarketSummary, Paginated, SurplusAlert, SurplusAnalytics } from "../types";
 import { DemoTag, ErrorBanner } from "../components/ui";
 
@@ -50,7 +51,9 @@ export default function HomePage() {
           api<Paginated<SurplusAlert>>("/surplus?status=active&page_size=1"),
           api<MarketSummary[]>("/ai/markets"),
           api<SurplusAnalytics>("/surplus/analytics"),
-          api<{ accounts: DemoAccount[]; note: string }>("/auth/demo-accounts"),
+          DEMO_TOOLS_ENABLED
+            ? api<{ accounts: DemoAccount[]; note: string }>("/auth/demo-accounts")
+            : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setStats({
@@ -59,8 +62,10 @@ export default function HomePage() {
           markets: markets.length,
           kgAtRisk: analytics.summary.kg_at_risk,
         });
-        setDemoAccounts(accounts.accounts);
-        setDemoNote(accounts.note);
+        if (accounts) {
+          setDemoAccounts(accounts.accounts);
+          setDemoNote(accounts.note);
+        }
       } catch (err) {
         if (!cancelled) setError(errorMessage(err));
       }
@@ -93,13 +98,15 @@ export default function HomePage() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-forest-200 bg-white/70 px-3 py-1 text-xs font-semibold text-forest-800">
               <span className="h-1.5 w-1.5 rounded-full bg-forest-500" />
-              {t("Hackathon MVP · one connected rescue workflow")}
+              {DEMO_TOOLS_ENABLED ? t("Hackathon MVP · one connected rescue workflow") : t("The rescue workflow")}
             </p>
             <h1 className="mt-5 text-4xl leading-[1.08] text-forest-950 sm:text-5xl lg:text-6xl">
               {t("From farm surplus to")} <span className="text-forest-600">{t("profitable sales")}</span> {t("— before it spoils.")}
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-stone-600 sm:text-lg">
-              {t("HarvestAI connects farmers with surplus perishable produce to the buyers most likely to purchase it, explains every recommendation, and moves the deal from request to paid order without spreadsheets or phone tag.")}
+              {DEMO_TOOLS_ENABLED
+                ? t("HarvestAI connects farmers with surplus perishable produce to the buyers most likely to purchase it, explains every recommendation, and moves the deal from request to paid order without spreadsheets or phone tag.")
+                : t("HarvestAI helps farmers and buyers coordinate listings, requests and delivery through one transparent marketplace.")}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/marketplace" className="btn-primary !px-5 !py-3">
@@ -129,42 +136,68 @@ export default function HomePage() {
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-xs text-stone-500">{t("Live counts from this demo instance's database. Seeded lots are labelled as demo data.")}</p>
-          </div>
-
-          {/* Demo account panel */}
-          <div className="card overflow-hidden">
-            <div className="border-b border-stone-100 bg-forest-950 px-5 py-4 text-cream-50">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-200">{t("Try the demo")}</p>
-              <h2 className="mt-1 text-2xl text-cream-50">{t("One-click role sign-in")}</h2>
-              <p className="mt-1 text-sm text-forest-100/80">{t("Jump straight into a role with seeded demo data.")}</p>
-            </div>
-            <div className="max-h-[420px] space-y-2 overflow-y-auto p-4">
-              {demoAccounts.length === 0 && !error && <p className="px-1 py-6 text-center text-sm text-stone-500">{t("Loading demo accounts…")}</p>}
-              {demoAccounts.map((account) => (
-                <button
-                  key={account.email}
-                  type="button"
-                  disabled={busyEmail !== null}
-                  onClick={() => void handleDemoLogin(account)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-left transition hover:border-forest-300 hover:bg-forest-50 disabled:opacity-60"
-                >
-                  <span>
-                    <span className="block text-sm font-semibold text-forest-950">{account.role_label}</span>
-                    <span className="block text-xs text-stone-500">{account.email}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-semibold text-forest-700">
-                    {busyEmail === account.email ? t("Signing in…") : t("Use account →")}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {demoNote && (
-              <p className="border-t border-stone-100 px-5 py-3 text-xs text-amber-800">
-                <DemoTag label={t("Demo credentials")} /> {t(demoNote)}
-              </p>
+            {DEMO_TOOLS_ENABLED && (
+              <p className="mt-2 text-xs text-stone-500">{t("Live counts from this demo instance's database. Seeded lots are labelled as demo data.")}</p>
             )}
           </div>
+
+          {DEMO_TOOLS_ENABLED ? (
+            <div className="card overflow-hidden">
+              <div className="border-b border-stone-100 bg-forest-950 px-5 py-4 text-cream-50">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-200">{t("Try the demo")}</p>
+                <h2 className="mt-1 text-2xl text-cream-50">{t("One-click role sign-in")}</h2>
+                <p className="mt-1 text-sm text-forest-100/80">{t("Jump straight into a role with seeded demo data.")}</p>
+              </div>
+              <div className="max-h-[420px] space-y-2 overflow-y-auto p-4">
+                {demoAccounts.length === 0 && !error && <p className="px-1 py-6 text-center text-sm text-stone-500">{t("Loading demo accounts…")}</p>}
+                {demoAccounts.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    disabled={busyEmail !== null}
+                    onClick={() => void handleDemoLogin(account)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-left transition hover:border-forest-300 hover:bg-forest-50 disabled:opacity-60"
+                  >
+                    <span>
+                      <span className="block text-sm font-semibold text-forest-950">{account.role_label}</span>
+                      <span className="block text-xs text-stone-500">{account.email}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-forest-700">
+                      {busyEmail === account.email ? t("Signing in…") : t("Use account →")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {demoNote && (
+                <p className="border-t border-stone-100 px-5 py-3 text-xs text-amber-800">
+                  <DemoTag label={t("Demo credentials")} /> {t(demoNote)}
+                </p>
+              )}
+            </div>
+          ) : (
+            <section aria-labelledby="home-network-title" className="relative isolate overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-9">
+              <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-14 h-56 w-56 rounded-full bg-lime-300/10 blur-2xl" />
+              <div className="relative">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-200">{t("The rescue workflow")}</p>
+                <h2 id="home-network-title" className="mt-3 text-3xl font-bold leading-tight text-white">
+                  {t("From farm surplus to profitable sales.")}
+                </h2>
+                <p className="mt-3 text-sm leading-6 text-forest-100/85">
+                  {t("A connected marketplace for growers, buyers and providers.")}
+                </p>
+                <div className="mt-6 grid grid-cols-2 gap-2">
+                  {["Farmer", "Buyer", "Storage Provider", "Transport Provider"].map((role) => (
+                    <span key={role} className="rounded-xl border border-white/15 bg-white/[0.07] px-3 py-2.5 text-sm font-medium text-white/95">
+                      {t(role)}
+                    </span>
+                  ))}
+                </div>
+                <Link to="/register" className="btn-primary mt-6 !bg-cream-50 !text-forest-950 hover:!bg-white">
+                  {t("Create an account")}
+                </Link>
+              </div>
+            </section>
+          )}
         </div>
       </section>
 
@@ -191,8 +224,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Honest boundaries */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      {DEMO_TOOLS_ENABLED && (
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("Truthful by design")}</p>
@@ -246,7 +279,8 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

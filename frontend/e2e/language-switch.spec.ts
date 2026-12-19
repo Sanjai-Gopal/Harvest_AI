@@ -18,3 +18,17 @@ test("language selection updates the interface and persists across navigation", 
   await expect(page.locator("#language-select")).toHaveValue("bn");
   await expect(page.getByRole("link", { name: "বাজার", exact: true })).toBeVisible();
 });
+
+test("login controls and demo roles stay usable in translated languages", async ({ page }) => {
+  await page.goto("/login");
+
+  const password = page.locator("#login-password");
+  await password.fill("Demo@1234");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+
+  await page.locator("#language-select").selectOption("ta");
+  await expect(page.getByRole("button", { name: /விவசாயி/ })).toBeVisible();
+});

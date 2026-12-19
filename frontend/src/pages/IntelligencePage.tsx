@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner } from "../components/ui";
 import { api, errorMessage, qs } from "../lib/api";
 import { LANGUAGES, useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import { formatDate, inr, num } from "../lib/format";
 import type {
   AssistantResponse,
@@ -269,14 +270,16 @@ export default function IntelligencePage() {
         subtitle="Inspect price history, compare markets, read a statistical forecast and get rule-based selling guidance. Every observation carries its source, market, date and unit."
       />
 
-      <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
-        <DemoTag label="Synthetic demo data" />
-        <p className="max-w-4xl flex-1 leading-relaxed">
-          Prices and forecasts on this page currently come from a seeded synthetic demonstration dataset, not live Agmarknet or eNAM
-          quotes. Forecasts are statistical estimates and decision support only — never guaranteed prices. Confirm with an official
-          market source before trading.
-        </p>
-      </div>
+      {DEMO_TOOLS_ENABLED && (
+        <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
+          <DemoTag label="Synthetic demo data" />
+          <p className="max-w-4xl flex-1 leading-relaxed">
+            Prices and forecasts on this page currently come from a seeded synthetic demonstration dataset, not live Agmarknet or eNAM
+            quotes. Forecasts are statistical estimates and decision support only — never guaranteed prices. Confirm with an official
+            market source before trading.
+          </p>
+        </div>
+      )}
 
       {initLoading ? (
         <Spinner label="Loading crops and markets…" />

@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 import pytest
 
+from app.core.config import settings
 from tests.conftest import auth_headers, unique_email
 
 
@@ -256,6 +257,14 @@ def test_full_order_lifecycle_and_stock(client, farmer_headers, wholesaler_heade
 
     # Farmer cannot pay; buyer pays the exact total.
     assert client.post(f"/api/orders/{oid}/pay", json={"method": "mock"}, headers=farmer_headers).status_code == 403
+    previous_environment = settings.ENVIRONMENT
+    try:
+        settings.ENVIRONMENT = "production"
+        unavailable = client.post(f"/api/orders/{oid}/pay", json={"method": "mock"}, headers=wholesaler_headers)
+        assert unavailable.status_code == 503
+    finally:
+        settings.ENVIRONMENT = previous_environment
+
     wrong_amount = client.post(f"/api/orders/{oid}/pay", json={"method": "mock", "amount": 1}, headers=wholesaler_headers)
     assert wrong_amount.status_code == 400
     paid = client.post(f"/api/orders/{oid}/pay", json={"method": "mock"}, headers=wholesaler_headers)

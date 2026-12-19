@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { LANGUAGES, useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import NotificationBell from "./NotificationBell";
 
 function LeafLogo() {
@@ -104,6 +105,7 @@ export default function Layout() {
                 </div>
                 <button
                   type="button"
+                  data-testid="sign-out"
                   className="btn-secondary !px-3 !py-2 text-xs"
                   onClick={handleSignOut}
                 >
@@ -173,6 +175,7 @@ export default function Layout() {
                   </p>
                   <button
                     type="button"
+                    data-testid="sign-out"
                     className="btn-secondary"
                     onClick={handleSignOut}
                   >
@@ -208,9 +211,15 @@ export default function Layout() {
             </div>
           </div>
           <p className="max-w-xl text-xs leading-relaxed">
-            Hackathon MVP. Records marked <span className="font-semibold text-amber-700">Demo data</span> are seeded examples.
-            Market prices marked <span className="font-semibold text-amber-700">synthetic</span> are for demonstration only and are
-            not live mandi quotes. Order payments use a mock gateway — no real money moves.
+            {DEMO_TOOLS_ENABLED ? (
+              <>
+                Hackathon MVP. Records marked <span className="font-semibold text-amber-700">Demo data</span> are seeded examples.
+                Market prices marked <span className="font-semibold text-amber-700">synthetic</span> are for demonstration only and are
+                not live mandi quotes. Order payments use a mock gateway — no real money moves.
+              </>
+            ) : (
+              t("A connected marketplace for growers, buyers and providers.")
+            )}
           </p>
         </div>
       </footer>

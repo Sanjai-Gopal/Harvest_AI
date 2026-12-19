@@ -583,7 +583,6 @@ def admin_analytics(
             "pending_transport_requests": sum(1 for b in transport_bookings if b.status == "requested"),
         },
         "provenance_note": (
-            "All figures are counts/sums of current database rows. 'Demo' rows are seeded examples; 'live' rows were "
-            "created through the running application. Estimated booking/delivery values are not verified payments or impact metrics."
+            "All figures are counts/sums of current database rows. Estimated booking/delivery values are not verified payments or impact metrics."
         ),
     }
