@@ -82,15 +82,40 @@ export function ContactPage() {
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
+  const [token, setToken] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [step, setStep] = useState<"request" | "reset" | "done">("request");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
-  async function submit(e: FormEvent) {
+  async function requestReset(e: FormEvent) {
     e.preventDefault();
     setError("");
+    setMsg("");
     try {
-      const res = await api<any>("/auth/forgot-password", { method: "POST", body: { email } });
+      const res = await api<{ message?: string; reset_token?: string }>("/auth/forgot-password", {
+        method: "POST",
+        body: { email },
+      });
       setMsg(res.message || "Reset instructions generated.");
+      if (res.reset_token) setToken(res.reset_token);
+      setStep("reset");
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  async function completeReset(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    setMsg("");
+    try {
+      const res = await api<{ message?: string }>("/auth/reset-password", {
+        method: "POST",
+        body: { token: token.trim(), new_password: newPassword },
+      });
+      setMsg(res.message || "Password has been reset. You can now sign in.");
+      setStep("done");
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -99,13 +124,38 @@ export function ForgotPasswordPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-12">
       <div className="card p-6">
-        <h1 className="text-2xl text-forest-950">Forgot Password</h1>
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          <input type="email" required className="input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-          {error && <ErrorBanner message={error} />}
-          {msg && <p className="rounded-lg bg-forest-50 p-3 text-sm text-forest-800">{msg}</p>}
-          <button type="submit" className="btn-primary w-full">Request Reset</button>
-        </form>
+        <h1 className="text-2xl text-forest-950">Reset Password</h1>
+        {step === "request" && (
+          <form onSubmit={requestReset} className="mt-4 space-y-4">
+            <div>
+              <label className="label" htmlFor="fp-email">Account Email</label>
+              <input id="fp-email" type="email" required className="input" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </div>
+            {error && <ErrorBanner message={error} />}
+            <button type="submit" className="btn-primary w-full">Request Password Reset</button>
+          </form>
+        )}
+        {step === "reset" && (
+          <form onSubmit={completeReset} className="mt-4 space-y-4">
+            {msg && <p className="rounded-lg bg-forest-50 p-3 text-sm text-forest-800">{msg}</p>}
+            <div>
+              <label className="label" htmlFor="fp-token">Reset Token</label>
+              <input id="fp-token" type="text" required className="input" placeholder="Paste reset token" value={token} onChange={(e) => setToken(e.target.value)} />
+            </div>
+            <div>
+              <label className="label" htmlFor="fp-newpass">New Password (min 8 characters)</label>
+              <input id="fp-newpass" type="password" required minLength={8} className="input" placeholder="••••••••" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
+            </div>
+            {error && <ErrorBanner message={error} />}
+            <button type="submit" className="btn-primary w-full">Set New Password</button>
+          </form>
+        )}
+        {step === "done" && (
+          <div className="mt-4 space-y-4">
+            <p className="rounded-lg bg-forest-50 p-3 text-sm text-forest-800">{msg}</p>
+            <Link to="/login" className="btn-primary inline-block w-full text-center">Sign In Now</Link>
+          </div>
+        )}
         <p className="mt-4 text-sm"><Link to="/login" className="text-forest-700 underline">Back to Login</Link></p>
       </div>
     </div>
