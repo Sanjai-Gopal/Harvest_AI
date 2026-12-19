@@ -1,6 +1,6 @@
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mic, X } from "lucide-react";
+import { Mic, MicOff, PhoneCall, Send, Volume2, X } from "lucide-react";
 import { api, errorMessage } from "../lib/api";
 import { useI18n, type Language } from "../lib/i18n";
 import { detectCurrentLocation, loadSavedLocation } from "../lib/location";
@@ -13,6 +13,12 @@ export default function VoiceAgentWidget() {
   const [signedUrl, setSignedUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [cmdInput, setCmdInput] = useState("");
+  const [listening, setListening] = useState(false);
+  const [cmdBusy, setCmdBusy] = useState(false);
+  const [replyText, setReplyText] = useState("");
+  const [speakBack, setSpeakBack] = useState(true);
+  const recognitionRef = useRef<any>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -204,13 +210,126 @@ export default function VoiceAgentWidget() {
 
   if (!ready) return null;
 
-  async function toggleOpen() {
-    if (open) {
-      setOpen(false);
+  function speakReply(text: string) {
+    if (!speakBack || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.speak(utter);
+  }
+
+  async function runCommand(rawText: string) {
+    const text = rawText.trim();
+    if (!text) return;
+    const lower = text.toLowerCase();
+    setErr("");
+
+    const langMap: Array<[string, Language, string]> = [
+      ["tamil", "ta", "Switched language to Tamil."],
+      ["hindi", "hi", "Switched language to Hindi."],
+      ["bengali", "bn", "Switched language to Bengali."],
+      ["english", "en", "Switched language to English."],
+    ];
+    if (lower.includes("language") || lower.includes("switch to") || lower.includes("speak in")) {
+      for (const [kw, code, msg] of langMap) {
+        if (lower.includes(kw)) {
+          setLanguage(code);
+          setReplyText(msg);
+          speakReply(msg);
+          return;
+        }
+      }
+    }
+
+    const navRoutes: Array<[string[], string, string]> = [
+      [["add listing", "new listing", "create listing", "list produce"], "/farmer/listings/new", "Opening New Produce Listing."],
+      [["marketplace", "browse produce", "buy produce"], "/marketplace", "Opening Marketplace."],
+      [["surplus", "urgent surplus", "rescue board"], "/surplus", "Opening Surplus Board."],
+      [["storage", "cold storage", "warehouse"], "/storage", "Opening Cold Storage."],
+      [["transport", "truck", "vehicle", "delivery"], "/transport", "Opening Transport Booking."],
+      [["price intelligence", "market price", "intelligence", "forecast"], "/intelligence", "Opening Price Intelligence."],
+      [["crop recommendation", "crop & weather", "weather"], "/ai/crop-recommendation", "Opening Crop & Weather."],
+      [["profit calculator", "profit calc", "profit"], "/ai/profit-calculator", "Opening Profit Calculator."],
+      [["spoilage", "leaf scan", "crop health"], "/ai/crop-health", "Opening Spoilage Guard."],
+      [["npk", "schemes", "msp"], "/ai/npk-advisor", "Opening NPK & Govt Schemes."],
+      [["dashboard", "my dashboard"], "/farmer", "Opening Dashboard."],
+      [["notifications", "alerts"], "/notifications", "Opening Notifications."],
+      [["home"], "/", "Opening Home page."],
+    ];
+
+    if (/^(open|go to|show|navigate|take me|visit)\b/.test(lower) || navRoutes.some(([kws]) => kws.some((k) => lower === k))) {
+      for (const [kws, path, msg] of navRoutes) {
+        if (kws.some((k) => lower.includes(k))) {
+          navigate(path);
+          setReplyText(msg);
+          speakReply(msg);
+          return;
+        }
+      }
+    }
+
+    setCmdBusy(true);
+    try {
+      const res = await api<{ reply?: string }>("/ai/assistant", {
+        method: "POST",
+        body: { message: text },
+      });
+      const ans = res.reply || "No answer available.";
+      setReplyText(ans);
+      speakReply(ans);
+    } catch (e: any) {
+      setErr(e?.message || "Could not process voice command.");
+    } finally {
+      setCmdBusy(false);
+    }
+  }
+
+  function toggleBrowserMic() {
+    if (listening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setListening(false);
       return;
     }
-    setOpen(true);
-    if (signedUrl) return;
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setErr("Browser speech recognition is unavailable here. Type your command below.");
+      return;
+    }
+    setErr("");
+    const rec = new SpeechRec();
+    rec.lang = "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (event: any) => {
+      let transcript = "";
+      let isFinal = false;
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+        if (event.results[i].isFinal) isFinal = true;
+      }
+      setCmdInput(transcript);
+      if (isFinal && transcript.trim()) {
+        setListening(false);
+        void runCommand(transcript);
+      }
+    };
+    rec.onerror = (event: any) => {
+      setListening(false);
+      if (event?.error !== "no-speech" && event?.error !== "aborted") {
+        setErr(`Mic error: ${event?.error || "unavailable"}. Type your command below.`);
+      }
+    };
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
+
+  function toggleOpen() {
+    setOpen((v) => !v);
+    setErr("");
+  }
+
+  async function startElevenLabsCall() {
     setBusy(true);
     setErr("");
     try {
@@ -231,9 +350,21 @@ export default function VoiceAgentWidget() {
     }
   }
 
+  function handleCmdSubmit(e: FormEvent) {
+    e.preventDefault();
+    void runCommand(cmdInput);
+  }
+
   if (signedUrl) {
     return (
-      <div ref={hostRef} className="fixed bottom-5 right-5 z-50">
+      <div ref={hostRef} className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-2">
+        <button
+          type="button"
+          onClick={() => setSignedUrl("")}
+          className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-forest-900 shadow-sm hover:bg-forest-50"
+        >
+          ← Back to Quick Voice
+        </button>
         {createElement("elevenlabs-convai", { "signed-url": signedUrl })}
       </div>
     );
@@ -244,16 +375,72 @@ export default function VoiceAgentWidget() {
       {open && (
         <div ref={hostRef} className="w-80 rounded-2xl border border-stone-200 bg-white p-4 shadow-2xl">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-forest-800">ElevenLabs Voice Control</span>
-            <button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-stone-500 hover:bg-stone-100">
-              <X className="h-4 w-4" />
-            </button>
+            <span className="text-xs font-bold uppercase tracking-wider text-forest-800">HarvestAI Voice Control</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                title={speakBack ? "Voice reply on" : "Voice reply muted"}
+                onClick={() => setSpeakBack((v) => !v)}
+                className={`rounded p-1 text-xs ${speakBack ? "bg-forest-50 text-forest-700" : "text-stone-400"}`}
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
+              <button type="button" onClick={() => setOpen(false)} className="rounded p-1 text-stone-500 hover:bg-stone-100">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <p className="mb-3 text-xs text-stone-600">
-            Ask me to open any page, check mandi prices, search listings, find cold storage, or check surplus alerts.
+            Tap the mic and say e.g. <strong>&ldquo;Open marketplace&rdquo;</strong>, <strong>&ldquo;Add listing&rdquo;</strong>, or <strong>&ldquo;What is the price of tomato?&rdquo;</strong>
           </p>
-          {busy && <p className="text-xs text-stone-500">Connecting voice session…</p>}
-          {err && <p className="text-xs text-red-600">{err}</p>}
+
+          <form onSubmit={handleCmdSubmit} className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleBrowserMic}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${
+                listening ? "animate-pulse bg-red-600 text-white" : "bg-forest-100 text-forest-800 hover:bg-forest-200"
+              }`}
+              title={listening ? "Stop listening" : "Speak command"}
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+            <input
+              type="text"
+              value={cmdInput}
+              onChange={(e) => setCmdInput(e.target.value)}
+              placeholder={listening ? "Listening…" : "Speak or type command…"}
+              className="input !h-9 !py-1.5 text-xs"
+            />
+            <button
+              type="submit"
+              disabled={cmdBusy || !cmdInput.trim()}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-forest-700 text-white transition hover:bg-forest-800 disabled:opacity-50"
+              title="Run command"
+            >
+              <Send className="h-3.5 w-3.5" />
+            </button>
+          </form>
+
+          {cmdBusy && <p className="mt-2.5 text-xs text-forest-700">Thinking…</p>}
+          {replyText && !cmdBusy && (
+            <p className="mt-2.5 rounded-xl border border-forest-200 bg-forest-50 p-2.5 text-xs leading-relaxed text-forest-950">
+              {replyText}
+            </p>
+          )}
+          {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
+
+          <div className="mt-3 border-t border-stone-100 pt-2.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void startElevenLabsCall()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-1.5 text-xs font-semibold text-forest-900 transition hover:bg-forest-50 disabled:opacity-60"
+            >
+              <PhoneCall className="h-3.5 w-3.5" />
+              {busy ? "Connecting ElevenLabs…" : "Launch ElevenLabs Live Call"}
+            </button>
+          </div>
         </div>
       )}
       <button
