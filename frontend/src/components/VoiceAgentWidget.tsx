@@ -1,10 +1,13 @@
 import { createElement, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mic, X } from "lucide-react";
-import { api } from "../lib/api";
+import { api, errorMessage } from "../lib/api";
+import { useI18n, type Language } from "../lib/i18n";
+import { detectCurrentLocation, loadSavedLocation } from "../lib/location";
 
 export default function VoiceAgentWidget() {
   const navigate = useNavigate();
+  const { setLanguage } = useI18n();
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [signedUrl, setSignedUrl] = useState("");
@@ -21,8 +24,6 @@ export default function VoiceAgentWidget() {
   useEffect(() => {
     const el = hostRef.current;
     if (!el || !signedUrl) return;
-    const widget = el.querySelector("elevenlabs-convai");
-    if (!widget) return;
 
     const onCall = (event: Event) => {
       const custom = event as CustomEvent<{ config?: { clientTools?: Record<string, (params: any) => Promise<string>> } }>;
@@ -34,10 +35,103 @@ export default function VoiceAgentWidget() {
           navigate(target);
           return `Navigated to ${target}`;
         },
-        search_listings: async ({ query }: { query?: string }) => {
-          const res = await api<{ items?: any[] }>(`/listings${query ? `?q=${encodeURIComponent(query)}` : ""}`);
-          const items = (res.items || []).slice(0, 5).map((i) => `${i.title} at ₹${i.expected_price}/${i.unit} in ${i.district}`);
+        set_language: async ({ language }: { language: string }) => {
+          const lang = (["en", "ta", "hi", "bn"].includes(language) ? language : "en") as Language;
+          setLanguage(lang);
+          return `Language switched to ${lang}`;
+        },
+        detect_location: async () => {
+          try {
+            const loc = await detectCurrentLocation();
+            return `Location detected: ${loc.label} (lat ${loc.latitude}, lng ${loc.longitude})`;
+          } catch (err) {
+            return errorMessage(err);
+          }
+        },
+        search_listings: async ({ query, district, max_price, surplus_only }: { query?: string; district?: string; max_price?: number; surplus_only?: boolean }) => {
+          const params = new URLSearchParams({ status: "available" });
+          if (query) params.set("q", query);
+          if (district) params.set("district", district);
+          if (max_price) params.set("max_price", String(max_price));
+          if (surplus_only) params.set("surplus", "true");
+          const res = await api<{ items?: any[] }>(`/listings?${params.toString()}`);
+          const items = (res.items || []).slice(0, 5).map((i) => `#${i.id} ${i.title} (${i.quantity_remaining}${i.unit} at ₹${i.expected_price}/${i.unit} in ${i.district})`);
           return items.length ? items.join("; ") : "No matching produce listings found.";
+        },
+        create_listing: async (args: { crop_name: string; title?: string; quantity: number; expected_price: number; district: string; village?: string; quality_grade?: string; is_surplus?: boolean }) => {
+          try {
+            const crops = await api<any[]>("/catalog/crops");
+            const match = crops.find((c) => c.name.toLowerCase().includes((args.crop_name || "").toLowerCase())) || crops[0];
+            if (!match) return "Crop catalog unavailable.";
+            const saved = loadSavedLocation();
+            const created = await api<any>("/listings", {
+              method: "POST",
+              body: {
+                crop_id: match.id,
+                title: args.title || `${match.name} Lot (${args.district})`,
+                quantity_available: Number(args.quantity),
+                unit: match.unit || "kg",
+                quality_grade: ["A", "B", "C"].includes(args.quality_grade || "") ? args.quality_grade : "A",
+                expected_price: Number(args.expected_price),
+                min_order_quantity: Math.min(10, Number(args.quantity)),
+                village: args.village || saved?.village || "",
+                district: args.district || saved?.district || "",
+                state: saved?.state || "Tamil Nadu",
+                latitude: saved?.latitude ?? null,
+                longitude: saved?.longitude ?? null,
+                is_surplus: Boolean(args.is_surplus),
+              },
+            });
+            navigate("/farmer");
+            return `Created listing #${created.id}: ${created.title} (${created.quantity_available} ${created.unit} at ₹${created.expected_price}/${created.unit}).`;
+          } catch (err) {
+            return `Could not create listing: ${errorMessage(err)}`;
+          }
+        },
+        get_my_listings: async () => {
+          const res = await api<{ items?: any[] }>("/listings/mine?page_size=10");
+          const items = (res.items || []).slice(0, 5).map((i) => `#${i.id} ${i.title} (${i.quantity_remaining}/${i.quantity_available} ${i.unit} at ₹${i.expected_price})`);
+          return items.length ? items.join("; ") : "You have no active listings.";
+        },
+        create_surplus_alert: async ({ listing_id, discounted_price, urgency_hours }: { listing_id: number; discounted_price: number; urgency_hours?: number }) => {
+          try {
+            const created = await api<any>("/surplus", {
+              method: "POST",
+              body: { listing_id: Number(listing_id), discounted_price: Number(discounted_price), urgency_hours: urgency_hours || 24 },
+            });
+            navigate("/surplus");
+            return `Urgent surplus alert #${created.id} posted at ₹${discounted_price}.`;
+          } catch (err) {
+            return `Could not create surplus alert: ${errorMessage(err)}`;
+          }
+        },
+        send_purchase_request: async ({ listing_id, quantity, offered_price, delivery_location, message }: { listing_id: number; quantity: number; offered_price: number; delivery_location: string; message?: string }) => {
+          try {
+            const created = await api<any>("/purchase-requests", {
+              method: "POST",
+              body: {
+                listing_id: Number(listing_id),
+                requested_quantity: Number(quantity),
+                offered_price: Number(offered_price),
+                delivery_location,
+                message: message || "Requested via HarvestAI Voice Assistant",
+              },
+            });
+            navigate("/buyer");
+            return `Purchase request #${created.id} sent for listing #${listing_id} (${quantity} units at ₹${offered_price}).`;
+          } catch (err) {
+            return `Could not send purchase request: ${errorMessage(err)}`;
+          }
+        },
+        get_my_requests: async () => {
+          const res = await api<{ items?: any[] }>("/purchase-requests?page_size=10");
+          const items = (res.items || []).slice(0, 5).map((r) => `#${r.id} ${r.listing_title || "Lot"} (${r.requested_quantity} units, status: ${r.status})`);
+          return items.length ? items.join("; ") : "No purchase requests found.";
+        },
+        get_my_orders: async () => {
+          const res = await api<{ items?: any[] }>("/orders?page_size=10");
+          const items = (res.items || []).slice(0, 5).map((o) => `${o.order_number} (₹${o.total_amount}, status: ${o.status})`);
+          return items.length ? items.join("; ") : "No orders found.";
         },
         get_market_prices: async ({ crop_name }: { crop_name?: string }) => {
           const crops = await api<any[]>("/catalog/crops");
@@ -49,8 +143,39 @@ export default function VoiceAgentWidget() {
         },
         find_storage: async ({ district }: { district?: string }) => {
           const res = await api<{ items?: any[] }>(`/storage/facilities${district ? `?district=${encodeURIComponent(district)}` : ""}`);
-          const items = (res.items || []).slice(0, 4).map((f) => `${f.name} (${f.available_capacity_tonnes}t free at ₹${f.price_per_tonne_month}/t/mo)`);
+          const items = (res.items || []).slice(0, 4).map((f) => `#${f.id} ${f.name} (${f.available_capacity_tonnes}t free at ₹${f.price_per_tonne_month}/t/mo in ${f.district})`);
           return items.length ? items.join("; ") : "No storage facilities matched.";
+        },
+        book_storage: async ({ facility_id, quantity_tonnes, crop_name, days }: { facility_id: number; quantity_tonnes: number; crop_name: string; days?: number }) => {
+          try {
+            const start = new Date().toISOString().slice(0, 10);
+            const end = new Date(Date.now() + (days || 14) * 86400000).toISOString().slice(0, 10);
+            const b = await api<any>("/storage/bookings", {
+              method: "POST",
+              body: { facility_id: Number(facility_id), crop_name, quantity_tonnes: Number(quantity_tonnes), start_date: start, end_date: end },
+            });
+            navigate("/storage");
+            return `Storage booking #${b.id} confirmed for ${quantity_tonnes}t of ${crop_name}.`;
+          } catch (err) {
+            return `Could not book storage: ${errorMessage(err)}`;
+          }
+        },
+        find_transport: async ({ district }: { district?: string }) => {
+          const res = await api<{ items?: any[] }>(`/transport/vehicles${district ? `?district=${encodeURIComponent(district)}` : ""}`);
+          const items = (res.items || []).slice(0, 4).map((v) => `#${v.id} ${v.vehicle_type} (${v.capacity_kg}kg, ₹${v.rate_per_km}/km)`);
+          return items.length ? items.join("; ") : "No transport vehicles matched.";
+        },
+        book_transport: async ({ vehicle_id, pickup_location, drop_location, distance_km }: { vehicle_id: number; pickup_location: string; drop_location: string; distance_km?: number }) => {
+          try {
+            const b = await api<any>("/transport/bookings", {
+              method: "POST",
+              body: { vehicle_id: Number(vehicle_id), pickup_location, drop_location, distance_km: Number(distance_km || 50) },
+            });
+            navigate("/transport");
+            return `Transport booking #${b.id} created from ${pickup_location} to ${drop_location}.`;
+          } catch (err) {
+            return `Could not book transport: ${errorMessage(err)}`;
+          }
         },
         get_surplus: async () => {
           const res = await api<{ items?: any[] }>("/surplus/alerts");
@@ -61,12 +186,21 @@ export default function VoiceAgentWidget() {
           const res = await api<{ schemes?: any[] }>("/ai/govt-schemes");
           return (res.schemes || []).slice(0, 4).map((s) => `${s.code}: ${s.name}`).join("; ");
         },
+        get_notifications: async () => {
+          const res = await api<{ items?: any[] }>("/notifications/my?page_size=5");
+          const items = (res.items || []).slice(0, 5).map((n) => `${n.title}: ${n.message}`);
+          return items.length ? items.join("; ") : "You have no notifications.";
+        },
+        ask_agronomy_ai: async ({ question }: { question: string }) => {
+          const res = await api<{ reply?: string; answer?: string }>("/ai/assistant", { method: "POST", body: { message: question } });
+          return res.reply || res.answer || "No answer available.";
+        },
       };
     };
 
-    widget.addEventListener("elevenlabs-convai:call", onCall);
-    return () => widget.removeEventListener("elevenlabs-convai:call", onCall);
-  }, [signedUrl, navigate]);
+    el.addEventListener("elevenlabs-convai:call", onCall);
+    return () => el.removeEventListener("elevenlabs-convai:call", onCall);
+  }, [signedUrl, navigate, setLanguage]);
 
   if (!ready) return null;
 
