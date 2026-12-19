@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { errorMessage } from "../lib/api";
+import { LANGUAGES, useI18n } from "../lib/i18n";
 import type { RegisterPayload } from "../types";
 import { ErrorBanner } from "../components/ui";
 
@@ -20,6 +21,7 @@ const BUYER_ROLE_SET = new Set(["buyer", "wholesaler", "retailer", "processor"])
 
 export default function RegisterPage() {
   const { user, register } = useAuth();
+  const { language, setLanguage, t } = useI18n();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get("role");
@@ -29,7 +31,6 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [language, setLanguage] = useState("en");
 
   // Farmer fields
   const [farmName, setFarmName] = useState("");
@@ -127,10 +128,10 @@ export default function RegisterPage() {
     return (
       <div className="mx-auto max-w-lg px-4 py-16 text-center">
         <p className="text-sm text-stone-600">
-          You are already signed in as <span className="font-semibold text-forest-950">{user.full_name}</span>.
+          {t("You are already signed in as")} <span className="font-semibold text-forest-950">{user.full_name}</span>.
         </p>
         <Link to={homeForRole(user.role)} className="btn-primary mt-4">
-          Go to my dashboard
+          {t("Go to my dashboard")}
         </Link>
       </div>
     );
@@ -138,154 +139,161 @@ export default function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">Create your account</p>
-      <h1 className="mt-2 text-3xl text-forest-950 sm:text-4xl">Join HarvestAI</h1>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("Create your account")}</p>
+      <h1 className="mt-2 text-3xl text-forest-950 sm:text-4xl">{t("Join HarvestAI")}</h1>
       <p className="mt-2 max-w-2xl text-sm text-stone-600">
-        One account per person. Your role decides which workspace you get — farmers list produce, buyers discover and request it.
+        {t("One account per person. Your role decides which workspace you get — farmers list produce, buyers discover and request it.")}
       </p>
 
       <form onSubmit={submit} className="card mt-8 space-y-6 p-6 sm:p-8" noValidate>
         <div>
           <label className="label" htmlFor="reg-role">
-            I am registering as
+            {t("I am registering as")}
           </label>
           <select id="reg-role" className="input" value={role} onChange={(e) => setRole(e.target.value)}>
             {ROLE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.label)}
               </option>
             ))}
           </select>
         </div>
 
         <fieldset className="grid gap-4 sm:grid-cols-2">
-          <legend className="mb-3 text-sm font-bold text-forest-900">Account details</legend>
+          <legend className="mb-3 text-sm font-bold text-forest-900">{t("Account details")}</legend>
           <div>
             <label className="label" htmlFor="reg-name">
-              Full name
+              {t("Full name")}
             </label>
             <input id="reg-name" className="input" required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="e.g. Murugan Selvam" />
           </div>
           <div>
             <label className="label" htmlFor="reg-phone">
-              Phone
+              {t("Phone")}
             </label>
             <input id="reg-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile number" />
           </div>
           <div>
             <label className="label" htmlFor="reg-email">
-              Email
+              {t("Email")}
             </label>
             <input id="reg-email" type="email" className="input" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
           </div>
           <div>
             <label className="label" htmlFor="reg-password">
-              Password
+              {t("Password")}
             </label>
             <input id="reg-password" type="password" className="input" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" />
           </div>
           <div>
             <label className="label" htmlFor="reg-language">
-              Preferred language
+              {t("Preferred language")}
             </label>
-            <select id="reg-language" className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>
-              <option value="en">English</option>
-              <option value="ta">தமிழ் (Tamil)</option>
-              <option value="hi">हिन्दी (Hindi)</option>
+            <select
+              id="reg-language"
+              className="input"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as typeof language)}
+            >
+              {LANGUAGES.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
         </fieldset>
 
         {isSeller && (
           <fieldset className="grid gap-4 border-t border-stone-100 pt-6 sm:grid-cols-2">
-            <legend className="mb-3 text-sm font-bold text-forest-900">{role === "fpo_admin" ? "Farm / FPO details" : "Farm details"}</legend>
+            <legend className="mb-3 text-sm font-bold text-forest-900">{t(role === "fpo_admin" ? "Farm / FPO details" : "Farm details")}</legend>
             <div>
               <label className="label" htmlFor="reg-farm">
-                {role === "fpo_admin" ? "FPO / organisation name" : "Farm name"}
+                {t(role === "fpo_admin" ? "FPO / organisation name" : "Farm name")}
               </label>
               <input id="reg-farm" className="input" required value={farmName} onChange={(e) => setFarmName(e.target.value)} placeholder="e.g. Murugan Farms" />
             </div>
             <div>
               <label className="label" htmlFor="reg-village">
-                Village / town
+                {t("Village / town")}
               </label>
               <input id="reg-village" className="input" value={village} onChange={(e) => setVillage(e.target.value)} placeholder="e.g. Thiruvaiyaru" />
             </div>
             <div>
               <label className="label" htmlFor="reg-district">
-                District
+                {t("District")}
               </label>
               <input id="reg-district" className="input" required value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="e.g. Thanjavur" />
             </div>
             <div>
               <label className="label" htmlFor="reg-state">
-                State
+                {t("State")}
               </label>
               <input id="reg-state" className="input" value={stateName} onChange={(e) => setStateName(e.target.value)} />
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="reg-crops">
-                Primary crops
+                {t("Primary crops")}
               </label>
               <input id="reg-crops" className="input" value={primaryCrops} onChange={(e) => setPrimaryCrops(e.target.value)} placeholder="e.g. Paddy, Banana, Black Gram" />
-              <p className="mt-1 text-xs text-stone-500">Comma-separated. Shown on your profile to help buyers.</p>
+              <p className="mt-1 text-xs text-stone-500">{t("Comma-separated. Shown on your profile to help buyers.")}</p>
             </div>
           </fieldset>
         )}
 
         {isBuyer && (
           <fieldset className="grid gap-4 border-t border-stone-100 pt-6 sm:grid-cols-2">
-            <legend className="mb-3 text-sm font-bold text-forest-900">Buying requirements</legend>
+            <legend className="mb-3 text-sm font-bold text-forest-900">{t("Buying requirements")}</legend>
             <div>
               <label className="label" htmlFor="reg-business">
-                Business name
+                {t("Business name")}
               </label>
               <input id="reg-business" className="input" required value={businessName} onChange={(e) => setBusinessName(e.target.value)} placeholder="e.g. Ravi Wholesale Traders" />
             </div>
             <div>
               <label className="label" htmlFor="reg-city">
-                City / town
+                {t("City / town")}
               </label>
               <input id="reg-city" className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Chennai" />
             </div>
             <div>
               <label className="label" htmlFor="reg-bdistrict">
-                District
+                {t("District")}
               </label>
               <input id="reg-bdistrict" className="input" value={district} onChange={(e) => setDistrict(e.target.value)} placeholder="e.g. Chennai" />
             </div>
             <div>
               <label className="label" htmlFor="reg-bstate">
-                State
+                {t("State")}
               </label>
               <input id="reg-bstate" className="input" value={stateName} onChange={(e) => setStateName(e.target.value)} />
             </div>
             <div className="sm:col-span-2">
               <label className="label" htmlFor="reg-pref">
-                Crops you buy
+                {t("Crops you buy")}
               </label>
               <input id="reg-pref" className="input" value={preferredCrops} onChange={(e) => setPreferredCrops(e.target.value)} placeholder="e.g. Tomato, Onion, Banana" />
-              <p className="mt-1 text-xs text-stone-500">Used by the matching engine. Leave blank to be treated as open to any crop.</p>
+              <p className="mt-1 text-xs text-stone-500">{t("Used by the matching engine. Leave blank to be treated as open to any crop.")}</p>
             </div>
             <div>
               <label className="label" htmlFor="reg-volume">
-                Monthly purchase volume (kg)
+                {t("Monthly purchase volume (kg)")}
               </label>
               <input id="reg-volume" type="number" min={0} className="input" value={monthlyVolume} onChange={(e) => setMonthlyVolume(e.target.value)} placeholder="e.g. 15000" />
             </div>
             <div>
               <label className="label" htmlFor="reg-maxprice">
-                Maximum price per kg (₹)
+                {t("Maximum price per kg (₹)")}
               </label>
               <input id="reg-maxprice" type="number" min={0} step="0.5" className="input" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} placeholder="e.g. 35" />
             </div>
             <div>
               <label className="label" htmlFor="reg-delivery">
-                Delivery preference
+                {t("Delivery preference")}
               </label>
               <select id="reg-delivery" className="input" value={deliveryPreference} onChange={(e) => setDeliveryPreference(e.target.value)}>
-                <option value="pickup">Pickup from farm</option>
-                <option value="delivery">Delivery to my location</option>
+                <option value="pickup">{t("Pickup from farm")}</option>
+                <option value="delivery">{t("Delivery to my location")}</option>
               </select>
             </div>
           </fieldset>
@@ -293,28 +301,30 @@ export default function RegisterPage() {
 
         {isProvider && (
           <fieldset className="grid gap-4 border-t border-stone-100 pt-6 sm:grid-cols-2">
-            <legend className="mb-3 text-sm font-bold text-forest-900">{isStorageProvider ? "Storage business details" : "Transport business details"}</legend>
+            <legend className="mb-3 text-sm font-bold text-forest-900">{t(isStorageProvider ? "Storage business details" : "Transport business details")}</legend>
             <div className="sm:col-span-2">
-              <label className="label" htmlFor="reg-provider-company">Company name</label>
+              <label className="label" htmlFor="reg-provider-company">{t("Company name")}</label>
               <input id="reg-provider-company" className="input" required value={providerCompany} onChange={(e) => setProviderCompany(e.target.value)} placeholder={isStorageProvider ? "e.g. Cauvery Cold Chain" : "e.g. Cauvery Logistics"} />
             </div>
             <div className="sm:col-span-2">
-              <label className="label" htmlFor="reg-service-areas">Service areas (comma separated)</label>
+              <label className="label" htmlFor="reg-service-areas">{t("Service areas (comma separated)")}</label>
               <input id="reg-service-areas" className="input" value={serviceAreas} onChange={(e) => setServiceAreas(e.target.value)} placeholder="Thanjavur, Chennai, Madurai" />
             </div>
             {isStorageProvider && (
               <>
-                <div><label className="label" htmlFor="reg-provider-district">District</label><input id="reg-provider-district" className="input" value={district} onChange={(e) => setDistrict(e.target.value)} /></div>
-                <div><label className="label" htmlFor="reg-provider-state">State</label><input id="reg-provider-state" className="input" value={stateName} onChange={(e) => setStateName(e.target.value)} /></div>
+                <div><label className="label" htmlFor="reg-provider-district">{t("District")}</label><input id="reg-provider-district" className="input" value={district} onChange={(e) => setDistrict(e.target.value)} /></div>
+                <div><label className="label" htmlFor="reg-provider-state">{t("State")}</label><input id="reg-provider-state" className="input" value={stateName} onChange={(e) => setStateName(e.target.value)} /></div>
               </>
             )}
             {isTransportProvider && (
               <>
-                <div><label className="label" htmlFor="reg-base-rate">Base rate (₹/km)</label><input id="reg-base-rate" type="number" min={0.01} step="any" className="input" required value={baseRate} onChange={(e) => setBaseRate(e.target.value)} /></div>
-                <div><label className="label" htmlFor="reg-min-charge">Minimum charge (₹)</label><input id="reg-min-charge" type="number" min={0} step="any" className="input" required value={minCharge} onChange={(e) => setMinCharge(e.target.value)} /></div>
+                <div><label className="label" htmlFor="reg-base-rate">{t("Base rate (₹/km)")}</label><input id="reg-base-rate" type="number" min={0.01} step="any" className="input" required value={baseRate} onChange={(e) => setBaseRate(e.target.value)} /></div>
+                <div><label className="label" htmlFor="reg-min-charge">{t("Minimum charge (₹)")}</label><input id="reg-min-charge" type="number" min={0} step="any" className="input" required value={minCharge} onChange={(e) => setMinCharge(e.target.value)} /></div>
               </>
             )}
-            <p className="text-xs text-stone-500 sm:col-span-2">Your provider workspace lets you {isStorageProvider ? "add facilities and manage storage bookings" : "register vehicles and manage delivery bookings"}. Administrator verification happens separately.</p>
+            <p className="text-xs text-stone-500 sm:col-span-2">
+              {t("Your provider workspace lets you")} {t(isStorageProvider ? "add facilities and manage storage bookings" : "register vehicles and manage delivery bookings")}. {t("Administrator verification happens separately.")}
+            </p>
           </fieldset>
         )}
 
@@ -322,13 +332,13 @@ export default function RegisterPage() {
 
         <div className="flex flex-col-reverse gap-3 border-t border-stone-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-stone-600">
-            Already have an account?{" "}
+            {t("Already have an account?")}{" "}
             <Link to="/login" className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4">
-              Log in
+              {t("Log in")}
             </Link>
           </p>
           <button type="submit" className="btn-primary" disabled={busy}>
-            {busy ? "Creating account…" : "Create account"}
+            {busy ? t("Creating account…") : t("Create account")}
           </button>
         </div>
       </form>

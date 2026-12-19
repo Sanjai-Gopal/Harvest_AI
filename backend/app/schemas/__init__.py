@@ -86,7 +86,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=2, max_length=160)
     phone: str = ""
-    preferred_language: Literal["en", "ta", "hi"] = "en"
+    preferred_language: Literal["en", "ta", "hi", "bn"] = "en"
     farmer_profile: Optional[FarmerProfileIn] = None
     buyer_profile: Optional[BuyerProfileIn] = None
     organization: Optional[OrganizationIn] = None
@@ -121,7 +121,7 @@ class ChangePasswordRequest(BaseModel):
 class UserUpdateRequest(BaseModel):
     full_name: Optional[str] = Field(default=None, min_length=2, max_length=160)
     phone: Optional[str] = None
-    preferred_language: Optional[Literal["en", "ta", "hi"]] = None
+    preferred_language: Optional[Literal["en", "ta", "hi", "bn"]] = None
     avatar_url: Optional[str] = None
 
 
@@ -268,7 +268,7 @@ class ReviewCreate(BaseModel):
 # ---------------------------------------------------------------------------
 class AssistantRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
-    language: Literal["en", "ta", "hi"] = "en"
+    language: Literal["en", "ta", "hi", "bn"] = "en"
     context: dict = {}
 
 

@@ -50,19 +50,19 @@ from app.models import (
 DEMO_PASSWORD = "Demo@1234"
 
 CROP_CATALOG = [
-    # name, category, unit, perishable, shelf life days, storage type, base price INR/kg, ta, hi
-    ("Paddy", "Cereals", "kg", False, 180, "dry", 22.5, "நெல்", "धान"),
-    ("Wheat", "Cereals", "kg", False, 180, "dry", 26.0, "கோதுமை", "गेहूँ"),
-    ("Maize", "Cereals", "kg", False, 120, "dry", 21.0, "சோளம்", "मक्का"),
-    ("Tomato", "Vegetables", "kg", True, 5, "cold", 28.0, "தக்காளி", "टमाटर"),
-    ("Onion", "Vegetables", "kg", True, 60, "dry", 24.0, "வெங்காயம்", "प्याज"),
-    ("Potato", "Vegetables", "kg", True, 45, "cold", 22.0, "உருளைக்கிழங்கு", "आलू"),
-    ("Banana", "Fruits", "kg", True, 7, "cold", 30.0, "வாழை", "केला"),
-    ("Mango", "Fruits", "kg", True, 6, "cold", 65.0, "மாம்பழம்", "आम"),
-    ("Chilli", "Spices", "kg", False, 90, "dry", 95.0, "மிளகாய்", "मिर्च"),
-    ("Turmeric", "Spices", "kg", False, 180, "dry", 110.0, "மஞ்சள்", "हल्दी"),
-    ("Groundnut", "Oilseeds", "kg", False, 150, "dry", 72.0, "நிலக்கடலை", "मूंगफली"),
-    ("Black Gram", "Pulses", "kg", False, 180, "dry", 85.0, "உளுந்து", "उड़द"),
+    # name, category, unit, perishable, shelf life days, storage type, base price INR/kg, ta, hi, bn
+    ("Paddy", "Cereals", "kg", False, 180, "dry", 22.5, "நெல்", "धान", "ধান"),
+    ("Wheat", "Cereals", "kg", False, 180, "dry", 26.0, "கோதுமை", "गेहूँ", "গম"),
+    ("Maize", "Cereals", "kg", False, 120, "dry", 21.0, "சோளம்", "मक्का", "ভুট্টা"),
+    ("Tomato", "Vegetables", "kg", True, 5, "cold", 28.0, "தக்காளி", "टमाटर", "টমেটো"),
+    ("Onion", "Vegetables", "kg", True, 60, "dry", 24.0, "வெங்காயம்", "प्याज", "পেঁয়াজ"),
+    ("Potato", "Vegetables", "kg", True, 45, "cold", 22.0, "உருளைக்கிழங்கு", "आलू", "আলু"),
+    ("Banana", "Fruits", "kg", True, 7, "cold", 30.0, "வாழை", "केला", "কলা"),
+    ("Mango", "Fruits", "kg", True, 6, "cold", 65.0, "மாம்பழம்", "आम", "আম"),
+    ("Chilli", "Spices", "kg", False, 90, "dry", 95.0, "மிளகாய்", "मिर्च", "মরিচ"),
+    ("Turmeric", "Spices", "kg", False, 180, "dry", 110.0, "மஞ்சள்", "हल्दी", "হলুদ"),
+    ("Groundnut", "Oilseeds", "kg", False, 150, "dry", 72.0, "நிலக்கடலை", "मूंगफली", "চিনাবাদাম"),
+    ("Black Gram", "Pulses", "kg", False, 180, "dry", 85.0, "உளுந்து", "उड़द", "মাষকলাই"),
 ]
 
 MARKETS = [
@@ -191,10 +191,10 @@ def _crops(db: Session) -> dict[str, Crop]:
         categories[name] = c
     db.flush()
     out = {}
-    for name, cat, unit, perish, life, storage, base, ta, hi in CROP_CATALOG:
+    for name, cat, unit, perish, life, storage, base, ta, hi, bn in CROP_CATALOG:
         crop = Crop(
             name=name,
-            local_names={"ta": ta, "hi": hi},
+            local_names={"ta": ta, "hi": hi, "bn": bn},
             category_id=categories[cat].id,
             unit=unit,
             is_perishable=perish,
@@ -213,7 +213,7 @@ def _price_history(db: Session, crops: dict[str, Crop]) -> None:
         return
     today = date.today()
     start = today - timedelta(days=730)
-    base_map = {name: base for name, _, _, _, _, _, base, _, _ in CROP_CATALOG}
+    base_map = {name: base for name, _, _, _, _, _, base, _, _, _ in CROP_CATALOG}
     # Per-crop seasonality phase/amplitude for plausible cycles.
     amp = {"Tomato": 0.24, "Onion": 0.18, "Potato": 0.12, "Mango": 0.28, "Banana": 0.10}
     phase = {"Tomato": 0.0, "Onion": 2.2, "Mango": 3.6, "Paddy": 1.2, "Groundnut": 0.8, "Chilli": 4.0}
@@ -555,7 +555,7 @@ def _demo_marketplace(db: Session, users: dict[str, User], crops: dict[str, Crop
         [
             SystemSetting(key="platform_name", value="HarvestAI", description="Display name of the platform"),
             SystemSetting(key="platform_fee_percent", value="2", description="Demo order fee percentage"),
-            SystemSetting(key="default_language", value="en", description="Default UI language (en/ta/hi)"),
+            SystemSetting(key="default_language", value="en", description="Default UI language (en/ta/hi/bn)"),
             SystemSetting(key="max_upload_mb", value=str(settings.MAX_UPLOAD_MB), description="Maximum upload size in MB"),
             SystemSetting(key="maintenance_mode", value="false", description="Disable non-admin mutations when true"),
             SystemSetting(key="price_source_notice", value="Demo price data is synthetic historical data, not live mandi quotes.", description="Shown with all price charts"),

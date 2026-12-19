@@ -150,10 +150,21 @@ def test_update_profile(client):
     email = unique_email("profile")
     created = client.post(
         "/api/auth/register",
-        json={"role": "buyer", "email": email, "password": "InitialPass@1", "full_name": "Profile Tester"},
+        json={
+            "role": "buyer",
+            "email": email,
+            "password": "InitialPass@1",
+            "full_name": "Profile Tester",
+            "preferred_language": "bn",
+        },
     )
+    assert created.status_code == 201
+    assert created.json()["user"]["preferred_language"] == "bn"
     headers = {"Authorization": f"Bearer {created.json()['access_token']}"}
     updated = client.patch("/api/auth/me", json={"full_name": "Renamed Tester", "preferred_language": "ta"}, headers=headers)
     assert updated.status_code == 200
     assert updated.json()["full_name"] == "Renamed Tester"
     assert updated.json()["preferred_language"] == "ta"
+    bengali = client.patch("/api/auth/me", json={"preferred_language": "bn"}, headers=headers)
+    assert bengali.status_code == 200
+    assert bengali.json()["preferred_language"] == "bn"

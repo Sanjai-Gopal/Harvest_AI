@@ -293,8 +293,8 @@ def update_setting(
             raise HTTPException(status_code=400, detail="Upload size must be a whole number")
         if not 1 <= size <= 50:
             raise HTTPException(status_code=400, detail="Upload size must be between 1 and 50 MB")
-    elif key == "default_language" and value not in {"en", "ta", "hi"}:
-        raise HTTPException(status_code=400, detail="Language must be en, ta or hi")
+    elif key == "default_language" and value not in {"en", "ta", "hi", "bn"}:
+        raise HTTPException(status_code=400, detail="Language must be en, ta, hi or bn")
     elif key == "maintenance_mode" and value.lower() not in {"true", "false"}:
         raise HTTPException(status_code=400, detail="Maintenance mode must be true or false")
     setting = db.query(SystemSetting).filter(SystemSetting.key == key).first()

@@ -17,8 +17,9 @@
    - Lifecycle: `requested → accepted → pickup_assigned → picked_up → in_transit → delivered`, with `rejected` and `cancelled`. Accepting with a vehicle can move directly to `pickup_assigned`. Legacy `assigned` is treated as `pickup_assigned`.
 6. **Notifications** — bell with 30-second unread polling, badge, dropdown, `/notifications` page, single/all mark-read and links to real pages. Notifications are generated for buyer requests, request acceptance, order/payment events, storage requests/decisions/check-in/completion, transport updates and delivery completion. Ownership is enforced on every endpoint.
 7. **Administration** (`/admin`) — existing activity overview plus tabbed user activation/deactivation/verification/role management, storage facility and transport provider administration, booking/order lists and cancellation, demand/surplus/storage/transport analytics, system settings and full audit log. Every admin write is audited and admin-only on the backend. Demo and non-demo rows are separated.
-8. **Price intelligence & surplus** — synthetic historical charts, seasonal Ridge baseline with time-split metrics, market comparison, selling band, grounded EN/TA/HI assistant, surplus alerts/claims and food-loss analytics. No real-world impact or guaranteed-price claims.
+8. **Price intelligence & surplus** — synthetic historical charts, seasonal Ridge baseline with time-split metrics, market comparison, selling band, grounded EN/TA/HI/BN assistant, surplus alerts/claims and food-loss analytics. The interface offers a persistent English, Tamil, Hindi and Bengali language selector. No real-world impact or guaranteed-price claims.
 9. **Security controls** — per-route and auth-specific sliding-window rate limits with `429`/`Retry-After`; production `SECRET_KEY` validation; reset tokens only exposed when explicit `DEBUG=true` and not production; expired/reused token rejection; JWT expiry/signature/inactive-account checks; JPEG/PNG/WebP magic-byte + MIME + size + ownership upload checks; safe random filenames; security headers and conditional HSTS.
+10. **Language support** — persistent English, Tamil, Hindi and Bengali selection in the shared navigation; localized home, login and registration flows; grounded assistant responses and account preferences support all four languages.
 
 ## Tech stack
 
@@ -97,7 +98,7 @@ Seed baseline: 11 users, 9 roles, 12 crops, 4 markets, 12 listings, 3 surplus al
 ## Verification commands and latest results
 
 ```powershell
-# Backend — 63 passed
+# Backend — 70 passed
 cd backend
 ..\.venv\Scripts\python.exe -m pytest tests -q
 
@@ -108,8 +109,8 @@ npx tsc --noEmit
 # Production build — passed (Vite reports a >500 kB main-chunk warning)
 npm run build
 
-# Browser suite — 6 passed, including original rescue regression
-npx playwright test
+# Focused language-switch browser regression — 1 passed in Chromium
+npx playwright test e2e/language-switch.spec.ts
 
 # Dependency audits — both reported zero known vulnerabilities
 # pip-audit was run in a temporary isolated environment:

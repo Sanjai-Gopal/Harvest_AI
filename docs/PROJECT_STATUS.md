@@ -29,16 +29,16 @@ Last updated: 2026-12-19
 - **Admin:** user activation/verification/role; facility/provider activation/verification; booking/order lists and order cancellation; demand/surplus/storage/transport analytics; settings; full audit view. Writes are audited and admin-only.
 - **Security:** per-route and auth-specific sliding-window rate limits (`429`, `Retry-After`); production `SECRET_KEY` fail-fast; debug-only reset token exposure; magic-byte/MIME/size/ownership upload checks; safe filenames; security headers and conditional HSTS.
 - **Migrations/deployment:** Alembic config, two revisions, startup fresh/legacy adoption, migration tests, Dockerfiles/nginx/Compose with PostgreSQL, healthchecks, volumes and migration command.
-- **UI:** four logistics pages, notification components, registration provider fields, expanded admin tabs, role landing/nav updates.
+- **UI:** four logistics pages, notification components, registration provider fields, expanded admin tabs, role landing/nav updates, persistent EN/TA/HI/BN selector, and localized home/login/registration flows.
 
 ## 4. Verification evidence (latest)
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Backend tests | `cd backend; ..\.venv\Scripts\python.exe -m pytest tests -q` | **63 passed** (35 baseline + storage, transport, security, admin/notifications, migrations) |
+| Backend tests | `cd backend; ..\.venv\Scripts\python.exe -m pytest tests -q` | **70 passed** (includes Bengali assistant, account preference and admin setting cases) |
 | TypeScript | `cd frontend; npx tsc --noEmit` | PASS |
 | Production build | `cd frontend; npm run build` | PASS; main JS chunk >500 kB warning |
-| Browser suite | `cd frontend; npx playwright test` | **6 passed** (~47s): 4 new logistics/security + 2 original rescue/guards |
+| Browser suite | `cd frontend; npx playwright test e2e/language-switch.spec.ts` | **1 focused language-switch test passed** in Chromium; full existing browser suite not rerun |
 | Storage concurrency | Included in backend storage tests | Two concurrent 6 t confirmations against 10 t capacity → one 200, one 409; availability 4 t, never negative |
 | Migration tests | Included in backend suite | Fresh schema + simulated legacy SQLite upgrade preserving rows |
 | Existing local DB migration | Alembic stamp baseline + upgrade head | users 11→11, listings 21→21, orders 12→12, storage bookings 2→2, transport bookings 3→3; new tables/column added |
@@ -106,7 +106,7 @@ Legend: **Built** = real UI + backend + persistence for current scope; **Partial
 ### E. AI and intelligence (29–35)
 | # | Route | Status | Notes |
 | --- | --- | --- | --- |
-| 29 | Agricultural Assistant | Built | Grounded deterministic EN/TA/HI |
+| 29 | Agricultural Assistant | Built | Grounded deterministic EN/TA/HI/BN |
 | 30 | Market Price Intelligence | Built | Synthetic-labelled history/chart |
 | 31 | Price Comparison | Built | Four-market comparison |
 | 32 | Crop Price Forecasting | Built | Ridge seasonal baseline with time-split metrics |

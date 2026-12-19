@@ -135,7 +135,7 @@ Role visibility in the UI is convenience only; every protected operation is re-c
 - `price_ml.price_forecast`: selects crop/market series, builds calendar features (linear time trend + two Fourier seasonal harmonics), fits `StandardScaler → Ridge(alpha=1.0)` with a time-ordered train/test split for evaluation metrics (MAE, RMSE, MAPE where actuals are non-zero), then refits on all data to project the horizon with an 80% interval from residual spread. Model identifier `ridge_seasonal_v1`; response includes data source, model name, metrics and a disclaimer that estimates are not guaranteed prices.
 - `demand_forecast`: applies the same approach to `arrivals_tonnes` as a supply/demand proxy; explicitly notes arrivals are a proxy, not confirmed demand. Persisted in `forecast_results`.
 - `price_comparison`: latest observations across markets with source/date labels. `selling_recommendation`: price band anchored on forecast/history with reasons and disclaimers.
-- `assistant.py`: deterministic intent + crop detection (price, sell, storage, buyer, order, greeting, etc.) in English/Tamil/Hindi; answers are composed from live DB queries and include disclaimers. Optional Hugging Face request is attempted only when `HF_API_TOKEN` and `HF_MODEL_ID` are set; any failure falls back to the deterministic answer.
+- `assistant.py`: deterministic intent + crop detection (price, sell, storage, buyer, order, greeting, etc.) in English/Tamil/Hindi/Bengali; answers are composed from live DB queries and include disclaimers. Optional Hugging Face request is attempted only when `HF_API_TOKEN` and `HF_MODEL_ID` are set; any failure falls back to the deterministic answer.
 
 ## 9. Configuration & runtime
 

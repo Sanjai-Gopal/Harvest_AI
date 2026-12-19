@@ -24,14 +24,15 @@ Full evidence and route matrix: **`docs/PROJECT_STATUS.md`**. Current count: **3
 - Transport provider profiles/vehicles; cost estimate, capacity-checked booking, assignment and manual delivery event history.
 - Notification bell with unread polling, page, single/all read and strict ownership.
 - Admin user/facility/provider management, booking/order views and cancellation, demand/surplus/logistics analytics, settings and audit log.
+- Persistent English/Tamil/Hindi/Bengali selector; home, login and registration flows are localized, with Bengali support across assistant responses and user language preferences.
 - Alembic fresh initialization and legacy SQLite adoption without data loss.
 
 ## Latest executed checks
 
-- `cd backend; ..\.venv\Scripts\python.exe -m pytest tests -q` — **63 passed**.
+- `cd backend; ..\.venv\Scripts\python.exe -m pytest tests -q` — **70 passed**.
 - `cd frontend; npx tsc --noEmit` — passed.
-- `cd frontend; npm run build` — passed; main chunk has a >500 kB warning.
-- `cd frontend; npx playwright test` — **6 passed**, including original rescue flow.
+- Vite production build — passed; main chunk has a >500 kB warning.
+- `cd frontend; npx playwright test e2e/language-switch.spec.ts` — **1 passed** (Chromium; full existing browser suite not rerun).
 - `pip_audit -r backend/requirements.txt` (isolated env) and `npm audit` — no known vulnerabilities reported.
 - `docker compose config --quiet` — passed. Container startup was attempted but blocked by unavailable Docker daemon; **PostgreSQL/Docker runtime not verified**.
 
@@ -45,4 +46,4 @@ Full evidence and route matrix: **`docs/PROJECT_STATUS.md`**. Current count: **3
 
 ## Git
 
-Repository initialized locally; baseline commit `623e113`; current branch `feat/storage-transport-security`. No remote configured and nothing pushed.
+Changes are isolated in a separate clone at `C:\Users\sanja\Harvest_AI_i18n`, branch `feat/multilingual-ui-20261219` based on `origin/main`. No PR has been created.

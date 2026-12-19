@@ -40,7 +40,7 @@ Each decision records context, choice, alternatives considered, and consequences
 
 ## D7. Deterministic database-grounded assistant with optional external adapter
 - **Context:** No LLM credentials configured; master prompt forbids fake AI answers.
-- **Decision:** Rule-based intent/crop detection in English/Tamil/Hindi with replies composed from live DB rows and label disclaimers; optional Hugging Face adapter only when `HF_API_TOKEN`/`HF_MODEL_ID` are set, with failure fallback.
+- **Decision:** Rule-based intent/crop detection in English/Tamil/Hindi/Bengali with replies composed from live DB rows and label disclaimers; optional Hugging Face adapter only when `HF_API_TOKEN`/`HF_MODEL_ID` are set, with failure fallback.
 - **Alternatives:** Hardcode canned chat responses (rejected: dishonest); require LLM key (blocks demo).
 - **Consequences:** Assistant handles defined intents well and refuses/handles unsupported ones honestly; no disease diagnosis or speculative mandi quotes.
 
@@ -76,7 +76,7 @@ Each decision records context, choice, alternatives considered, and consequences
 
 ## D13. Testing strategy
 - **Context:** Need confidence in critical business rules and one browser journey.
-- **Decision:** Backend pytest suite using an isolated SQLite DB and FastAPI `TestClient`; Playwright E2E against live dev servers with Chromium. The current suite has 63 backend tests and 6 browser tests, including logistics/security and the original rescue regression. No frontend unit-test runner is configured.
+- **Decision:** Backend pytest suite using an isolated SQLite DB and FastAPI `TestClient`; Playwright E2E against live dev servers with Chromium. The current suite has 70 backend tests and 7 browser tests, including logistics/security, the original rescue regression and the language-switch test. No frontend unit-test runner is configured.
 - **Alternatives:** Add Vitest now (valuable later; deferred to keep dependencies minimal).
 - **Consequences:** Component-level regressions rely on typecheck/build/E2E; E2E requires running servers and seeded demo DB, and mutates local `backend/harvestai.db` (adds E2E listings/orders), so DB reset instructions are documented.
 
