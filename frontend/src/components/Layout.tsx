@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { LANGUAGES, useI18n } from "../lib/i18n";
 import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
@@ -17,23 +17,53 @@ function LeafLogo() {
   );
 }
 
-const NAV_LINKS: Array<{ to: string; label: string; roles?: string[]; public?: boolean }> = [
+const PRIMARY_LINKS: Array<{ to: string; label: string; roles?: string[]; public?: boolean }> = [
   { to: "/marketplace", label: "Marketplace", roles: ["buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
   { to: "/farmer/listings/new", label: "Add Listing", roles: ["farmer", "fpo_admin"] },
-  { to: "/ai/crop-recommendation", label: "Crop & Weather", roles: ["farmer", "fpo_admin"] },
-  { to: "/ai/profit-calculator", label: "Profit Calc", roles: ["farmer", "fpo_admin"] },
-  { to: "/ai/crop-health", label: "Spoilage Guard", roles: ["farmer", "fpo_admin", "storage_provider"] },
   { to: "/surplus", label: "Surplus board", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
   { to: "/storage", label: "Storage", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "storage_provider", "admin"], public: true },
   { to: "/transport", label: "Transport", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "transport_provider", "admin"], public: true },
+];
+
+const AI_TOOL_LINKS: Array<{ to: string; label: string; roles?: string[]; public?: boolean; authOnly?: boolean }> = [
   { to: "/intelligence", label: "Price intelligence", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
+  { to: "/ai/crop-recommendation", label: "Crop & Weather", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/profit-calculator", label: "Profit Calc", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/crop-health", label: "Spoilage Guard", roles: ["farmer", "fpo_admin", "storage_provider"] },
+  { to: "/ai/npk-advisor", label: "NPK & Schemes / MSP", roles: ["farmer", "fpo_admin"] },
+  { to: "/elevenlabs", label: "ElevenLabs Studio", authOnly: true },
 ];
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setToolsOpen(false);
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setToolsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const visiblePrimaryLinks = PRIMARY_LINKS.filter((link) =>
+    user ? !link.roles || link.roles.includes(user.role) : Boolean(link.public),
+  );
+  const visibleToolLinks = AI_TOOL_LINKS.filter((link) =>
+    user ? (!link.roles || link.roles.includes(user.role)) : Boolean(link.public) && !link.authOnly,
+  );
 
   const dashboardPath = user ? homeForRole(user.role) : "/login";
   const dashboardLabel =
@@ -56,43 +86,80 @@ export default function Layout() {
   }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition ${
+    `whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
       isActive ? "bg-forest-100 text-forest-900" : "text-stone-600 hover:bg-forest-50 hover:text-forest-900"
     }`;
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-cream-50/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5" onClick={() => setMenuOpen(false)}>
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" onClick={() => setMenuOpen(false)}>
             <LeafLogo />
             <span className="font-display text-xl font-semibold tracking-tight text-forest-950">HarvestAI</span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-            {NAV_LINKS.filter((link) => (user ? !link.roles || link.roles.includes(user.role) : Boolean(link.public))).map((link) => (
-              <NavLink key={link.to} to={link.to} className={linkClass}>
-                {t(link.label)}
-              </NavLink>
-            ))}
+          <nav className="hidden min-w-0 items-center gap-0.5 lg:flex" aria-label="Primary">
             {user && (
               <NavLink to={dashboardPath} className={linkClass}>
                 {dashboardLabel}
               </NavLink>
             )}
-            {user && <NavLink to="/elevenlabs" className={linkClass}>{t("ElevenLabs Studio")}</NavLink>}
+            {visiblePrimaryLinks.map((link) => (
+              <NavLink key={link.to} to={link.to} className={linkClass}>
+                {t(link.label)}
+              </NavLink>
+            ))}
+            {visibleToolLinks.length > 0 && (
+              <div className="relative" ref={toolsRef}>
+                <button
+                  type="button"
+                  aria-expanded={toolsOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setToolsOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+                    toolsOpen ? "bg-forest-100 text-forest-900" : "text-stone-600 hover:bg-forest-50 hover:text-forest-900"
+                  }`}
+                >
+                  {t("AI & Tools")}
+                  <svg viewBox="0 0 20 20" className={`h-4 w-4 transition ${toolsOpen ? "rotate-180" : ""}`} fill="currentColor" aria-hidden>
+                    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                  </svg>
+                </button>
+                {toolsOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full z-50 mt-1.5 w-56 rounded-2xl border border-stone-200/90 bg-white p-1.5 shadow-lg"
+                  >
+                    {visibleToolLinks.map((tool) => (
+                      <NavLink
+                        key={tool.to}
+                        to={tool.to}
+                        role="menuitem"
+                        className={({ isActive }) =>
+                          `block rounded-xl px-3 py-2 text-sm font-medium transition ${
+                            isActive ? "bg-forest-100 text-forest-900" : "text-stone-700 hover:bg-forest-50 hover:text-forest-900"
+                          }`
+                        }
+                      >
+                        {t(tool.label)}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
-          {user && <NotificationBell />}
-
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            {user && <NotificationBell />}
             <label className="sr-only" htmlFor="language-select">
               {t("Language")}
             </label>
             <select
               id="language-select"
               aria-label={t("Language")}
-              className="input !w-auto !px-2.5 !py-2 text-xs"
+              className="input !w-auto !px-2.5 !py-1.5 text-xs"
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
             >
@@ -104,14 +171,14 @@ export default function Layout() {
             </select>
             {user ? (
               <>
-                <div className="mr-1 text-right">
-                  <p className="text-sm font-semibold leading-tight text-forest-950">{user.full_name}</p>
-                  <p className="text-[11px] uppercase tracking-wide text-stone-500">{t(user.role_label)}</p>
+                <div className="mr-1 max-w-[130px] text-right">
+                  <p className="truncate text-sm font-semibold leading-tight text-forest-950">{user.full_name}</p>
+                  <p className="truncate text-[11px] uppercase tracking-wide text-stone-500">{t(user.role_label)}</p>
                 </div>
                 <button
                   type="button"
                   data-testid="sign-out"
-                  className="btn-secondary !px-3 !py-2 text-xs"
+                  className="btn-secondary shrink-0 whitespace-nowrap !px-3 !py-1.5 text-xs"
                   onClick={handleSignOut}
                 >
                   {t("Sign out")}
@@ -119,43 +186,50 @@ export default function Layout() {
               </>
             ) : (
               <>
-                <Link to="/login" className="btn-ghost">
+                <Link to="/login" className="btn-ghost whitespace-nowrap">
                   {t("Log in")}
                 </Link>
-                <Link to="/register" className="btn-primary">
+                <Link to="/register" className="btn-primary whitespace-nowrap">
                   {t("Get started")}
                 </Link>
               </>
             )}
           </div>
 
-          <button
-            type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 text-forest-900 md:hidden"
-            aria-label={t("Toggle navigation menu")}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            {user && <NotificationBell />}
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 text-forest-900"
+              aria-label={t("Toggle navigation menu")}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
+          </div>
         </div>
 
         {menuOpen && (
-          <div className="border-t border-stone-200 bg-cream-50 px-4 py-3 md:hidden">
+          <div className="border-t border-stone-200 bg-cream-50 px-4 py-3 lg:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
-              {NAV_LINKS.filter((link) => (user ? !link.roles || link.roles.includes(user.role) : Boolean(link.public))).map((link) => (
-                <NavLink key={link.to} to={link.to} className={linkClass} onClick={() => setMenuOpen(false)}>
-                  {t(link.label)}
-                </NavLink>
-              ))}
               {user && (
                 <NavLink to={dashboardPath} className={linkClass} onClick={() => setMenuOpen(false)}>
                   {dashboardLabel}
                 </NavLink>
               )}
-              {user && <NavLink to="/elevenlabs" className={linkClass} onClick={() => setMenuOpen(false)}>{t("ElevenLabs Studio")}</NavLink>}
+              {visiblePrimaryLinks.map((link) => (
+                <NavLink key={link.to} to={link.to} className={linkClass} onClick={() => setMenuOpen(false)}>
+                  {t(link.label)}
+                </NavLink>
+              ))}
+              {visibleToolLinks.map((tool) => (
+                <NavLink key={tool.to} to={tool.to} className={linkClass} onClick={() => setMenuOpen(false)}>
+                  {t(tool.label)}
+                </NavLink>
+              ))}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-200 pt-3">
               <label className="label" htmlFor="mobile-language-select">
