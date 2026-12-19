@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner } from "../components/ui";
 import { api, errorMessage, qs } from "../lib/api";
+import { LANGUAGES, useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import { formatDate, inr, num } from "../lib/format";
 import type {
   AssistantResponse,
@@ -131,6 +133,7 @@ const EXAMPLE_PROMPTS = [
 ];
 
 export default function IntelligencePage() {
+  const { language, setLanguage, t } = useI18n();
   const [crops, setCrops] = useState<Crop[]>([]);
   const [markets, setMarkets] = useState<MarketInfo[]>([]);
   const [initLoading, setInitLoading] = useState(true);
@@ -152,7 +155,6 @@ export default function IntelligencePage() {
   const [sellingLoading, setSellingLoading] = useState(false);
 
   const [message, setMessage] = useState("");
-  const [language, setLanguage] = useState("en");
   const [asking, setAsking] = useState(false);
   const [assistant, setAssistant] = useState<AssistantResponse | null>(null);
   const [assistantError, setAssistantError] = useState("");
@@ -268,14 +270,16 @@ export default function IntelligencePage() {
         subtitle="Inspect price history, compare markets, read a statistical forecast and get rule-based selling guidance. Every observation carries its source, market, date and unit."
       />
 
-      <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
-        <DemoTag label="Synthetic demo data" />
-        <p className="max-w-4xl flex-1 leading-relaxed">
-          Prices and forecasts on this page currently come from a seeded synthetic demonstration dataset, not live Agmarknet or eNAM
-          quotes. Forecasts are statistical estimates and decision support only — never guaranteed prices. Confirm with an official
-          market source before trading.
-        </p>
-      </div>
+      {DEMO_TOOLS_ENABLED && (
+        <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
+          <DemoTag label="Synthetic demo data" />
+          <p className="max-w-4xl flex-1 leading-relaxed">
+            Prices and forecasts on this page currently come from a seeded synthetic demonstration dataset, not live Agmarknet or eNAM
+            quotes. Forecasts are statistical estimates and decision support only — never guaranteed prices. Confirm with an official
+            market source before trading.
+          </p>
+        </div>
+      )}
 
       {initLoading ? (
         <Spinner label="Loading crops and markets…" />
@@ -571,20 +575,19 @@ export default function IntelligencePage() {
                   <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">Grounded assistant</p>
                   <h2 className="mt-1 text-xl text-forest-950">Ask about prices, selling or orders</h2>
                   <p className="mt-1 text-sm text-stone-600">
-                    Answers come from stored database records using rule-based logic — no free-form AI provider is configured. English,
-                    Tamil and Hindi are supported.
+                    {t("Answers come from stored database records using rule-based logic — no free-form AI provider is configured. English, Tamil, Hindi and Bengali are supported.")}
                   </p>
 
                   <form onSubmit={submitAssistant} className="mt-4 space-y-3">
                     <div>
                       <label className="label" htmlFor="assistant-message">
-                        Your question
+                        {t("Your question")}
                       </label>
                       <textarea
                         id="assistant-message"
                         className="input min-h-20"
                         maxLength={1000}
-                        placeholder="e.g. What is the price of tomato?"
+                        placeholder={t("e.g. What is the price of tomato?")}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                       />
@@ -592,16 +595,23 @@ export default function IntelligencePage() {
                     <div className="flex flex-wrap items-end gap-2">
                       <div>
                         <label className="label" htmlFor="assistant-language">
-                          Language
+                          {t("Language")}
                         </label>
-                        <select id="assistant-language" className="input !w-32" value={language} onChange={(e) => setLanguage(e.target.value)}>
-                          <option value="en">English</option>
-                          <option value="ta">தமிழ்</option>
-                          <option value="hi">हिन्दी</option>
+                        <select
+                          id="assistant-language"
+                          className="input !w-32"
+                          value={language}
+                          onChange={(e) => setLanguage(e.target.value as typeof language)}
+                        >
+                          {LANGUAGES.map((option) => (
+                            <option key={option.code} value={option.code}>
+                              {option.label}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <button type="submit" className="btn-primary" disabled={asking}>
-                        {asking ? "Thinking…" : "Ask assistant"}
+                        {asking ? t("Thinking…") : t("Ask assistant")}
                       </button>
                     </div>
                   </form>

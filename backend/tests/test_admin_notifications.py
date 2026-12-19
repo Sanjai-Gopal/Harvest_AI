@@ -75,6 +75,11 @@ def test_admin_settings_validation_and_audit(client, admin_headers):
     assert updated.json()["value"] == "3"
     invalid = client.patch("/api/admin/settings/platform_fee_percent", headers=admin_headers, json={"value": "-1"})
     assert invalid.status_code == 400
+    language = client.patch("/api/admin/settings/default_language", headers=admin_headers, json={"value": "bn"})
+    assert language.status_code == 200, language.text
+    assert language.json()["value"] == "bn"
+    invalid_language = client.patch("/api/admin/settings/default_language", headers=admin_headers, json={"value": "xx"})
+    assert invalid_language.status_code == 400
     restored = client.patch("/api/admin/settings/platform_fee_percent", headers=admin_headers, json={"value": "2"})
     assert restored.status_code == 200
     created = client.patch(

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.deps import client_ip, get_current_user, require_roles
 from app.core.roles import BUYER_ROLES, RoleName, as_values
 from app.core.services import (
@@ -507,6 +508,8 @@ def pay_order(
     order, party = _get_order_for(db, order_id, user)
     if party not in {"buyer", "admin"}:
         raise HTTPException(status_code=403, detail="Only the buyer can pay for this order")
+    if settings.is_production:
+        raise HTTPException(status_code=503, detail="Online payments are unavailable until a payment provider is configured")
     if order.status in {"cancelled", "completed", "disputed"}:
         raise HTTPException(status_code=400, detail=f"Cannot pay an order in '{order.status}' status")
     if order.payment_status == "paid":

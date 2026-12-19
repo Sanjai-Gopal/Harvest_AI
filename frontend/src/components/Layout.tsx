@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
+import { LANGUAGES, useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import NotificationBell from "./NotificationBell";
 
 function LeafLogo() {
@@ -28,20 +30,21 @@ const NAV_LINKS: Array<{ to: string; label: string; roles?: string[] }> = [
 
 export default function Layout() {
   const { user, logout } = useAuth();
+  const { language, setLanguage, t } = useI18n();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const dashboardPath = user ? homeForRole(user.role) : "/login";
   const dashboardLabel =
     user && (user.role === "farmer" || user.role === "fpo_admin")
-      ? "Farmer dashboard"
+      ? t("Farmer dashboard")
       : user && user.role === "admin"
-        ? "Admin overview"
+        ? t("Admin overview")
         : user && user.role === "storage_provider"
-          ? "Storage dashboard"
+          ? t("Storage dashboard")
           : user && user.role === "transport_provider"
-            ? "Transport dashboard"
-            : "Buyer dashboard";
+            ? t("Transport dashboard")
+            : t("Buyer dashboard");
 
   // Navigate away from any protected route before clearing the session so a
   // role guard does not race the logout and redirect to /login.
@@ -68,7 +71,7 @@ export default function Layout() {
           <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
             {NAV_LINKS.filter((link) => !user || !link.roles || link.roles.includes(user.role)).map((link) => (
               <NavLink key={link.to} to={link.to} className={linkClass}>
-                {link.label}
+                {t(link.label)}
               </NavLink>
             ))}
             {user && (
@@ -82,6 +85,22 @@ export default function Layout() {
           {user && <NotificationBell />}
 
           <div className="hidden items-center gap-2 md:flex">
+            <label className="sr-only" htmlFor="language-select">
+              {t("Language")}
+            </label>
+            <select
+              id="language-select"
+              aria-label={t("Language")}
+              className="input !w-auto !px-2.5 !py-2 text-xs"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as typeof language)}
+            >
+              {LANGUAGES.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
             {user ? (
               <>
                 <div className="mr-1 text-right">
@@ -90,19 +109,20 @@ export default function Layout() {
                 </div>
                 <button
                   type="button"
+                  data-testid="sign-out"
                   className="btn-secondary !px-3 !py-2 text-xs"
                   onClick={handleSignOut}
                 >
-                  Sign out
+                  {t("Sign out")}
                 </button>
               </>
             ) : (
               <>
                 <Link to="/login" className="btn-ghost">
-                  Log in
+                  {t("Log in")}
                 </Link>
                 <Link to="/register" className="btn-primary">
-                  Get started
+                  {t("Get started")}
                 </Link>
               </>
             )}
@@ -111,7 +131,7 @@ export default function Layout() {
           <button
             type="button"
             className="flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 text-forest-900 md:hidden"
-            aria-label="Toggle navigation menu"
+            aria-label={t("Toggle navigation menu")}
             aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
           >
@@ -126,7 +146,7 @@ export default function Layout() {
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {NAV_LINKS.map((link) => (
                 <NavLink key={link.to} to={link.to} className={linkClass} onClick={() => setMenuOpen(false)}>
-                  {link.label}
+                  {t(link.label)}
                 </NavLink>
               ))}
               {user && (
@@ -137,26 +157,42 @@ export default function Layout() {
               {user && <NavLink to="/elevenlabs" className={linkClass} onClick={() => setMenuOpen(false)}>ElevenLabs Studio</NavLink>}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-200 pt-3">
+              <label className="label" htmlFor="mobile-language-select">
+                {t("Language")}
+              </label>
+              <select
+                id="mobile-language-select"
+                className="input"
+                value={language}
+                onChange={(event) => setLanguage(event.target.value as typeof language)}
+              >
+                {LANGUAGES.map((option) => (
+                  <option key={option.code} value={option.code}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
               {user ? (
                 <>
                   <p className="text-sm text-stone-600">
-                    Signed in as <span className="font-semibold text-forest-950">{user.full_name}</span> ({user.role_label})
+                    {t("Signed in as")} <span className="font-semibold text-forest-950">{user.full_name}</span> ({user.role_label})
                   </p>
                   <button
                     type="button"
+                    data-testid="sign-out"
                     className="btn-secondary"
                     onClick={handleSignOut}
                   >
-                    Sign out
+                    {t("Sign out")}
                   </button>
                 </>
               ) : (
                 <>
                   <Link to="/login" className="btn-secondary" onClick={() => setMenuOpen(false)}>
-                    Log in
+                    {t("Log in")}
                   </Link>
                   <Link to="/register" className="btn-primary" onClick={() => setMenuOpen(false)}>
-                    Get started
+                    {t("Get started")}
                   </Link>
                 </>
               )}
@@ -175,13 +211,19 @@ export default function Layout() {
             <LeafLogo />
             <div>
               <p className="font-display text-base text-forest-950">HarvestAI</p>
-              <p className="text-xs">From farm surplus to profitable sales.</p>
+              <p className="text-xs">{t("From farm surplus to profitable sales.")}</p>
             </div>
           </div>
           <p className="max-w-xl text-xs leading-relaxed">
-            Hackathon MVP. Records marked <span className="font-semibold text-amber-700">Demo data</span> are seeded examples.
-            Market prices marked <span className="font-semibold text-amber-700">synthetic</span> are for demonstration only and are
-            not live mandi quotes. Order payments use a mock gateway — no real money moves.
+            {DEMO_TOOLS_ENABLED ? (
+              <>
+                Hackathon MVP. Records marked <span className="font-semibold text-amber-700">Demo data</span> are seeded examples.
+                Market prices marked <span className="font-semibold text-amber-700">synthetic</span> are for demonstration only and are
+                not live mandi quotes. Order payments use a mock gateway — no real money moves.
+              </>
+            ) : (
+              t("A connected marketplace for growers, buyers and providers.")
+            )}
           </p>
         </div>
       </footer>

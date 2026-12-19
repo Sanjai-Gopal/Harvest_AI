@@ -17,12 +17,12 @@ async function login(page: Page, email: string) {
   await page.goto("/login");
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(DEMO_PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByTestId("login-submit").click();
   await expect(page).not.toHaveURL(/\/login$/);
 }
 
 async function logout(page: Page) {
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByTestId("sign-out").filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 
@@ -93,7 +93,7 @@ test("farmer to buyer rescue flow completes end to end", async ({ page }) => {
   await logout(page);
   await login(page, WHOLESALER);
   await expect(page).toHaveURL(/\/buyer$/);
-  await page.getByRole("link", { name: "Marketplace", exact: true }).click();
+  await page.locator('nav[aria-label="Primary"] a[href="/marketplace"]').click();
   await expect(page).toHaveURL(/\/marketplace$/);
   await page.locator("#f-q").fill(uniqueTitle);
   const marketCard = page.locator("article").filter({ hasText: uniqueTitle });
@@ -198,7 +198,7 @@ test("farmer to buyer rescue flow completes end to end", async ({ page }) => {
   await expect(page.locator('p[role="status"]')).toContainText("Review submitted");
 
   // 13. Listing stock reflects the completed sale (500 - 100 = 400 kg available).
-  await page.getByRole("link", { name: "Marketplace", exact: true }).click();
+  await page.locator('nav[aria-label="Primary"] a[href="/marketplace"]').click();
   await expect(page).toHaveURL(/\/marketplace$/);
   await page.locator("#f-q").fill(uniqueTitle);
   const updatedCard = page.locator("article").filter({ hasText: uniqueTitle });

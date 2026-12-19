@@ -4,6 +4,8 @@ import { DemoTag, EmptyState, ErrorBanner, GradeBadge, PageHeader, Spinner, Stat
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import type { Listing, Order, Paginated, PurchaseRequest } from "../types";
 
 type Tab = "listings" | "requests" | "orders";
@@ -16,6 +18,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 export default function FarmerDashboard() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
   const initialFlash = (location.state as { flash?: string } | null)?.flash ?? "";
 
@@ -534,7 +537,13 @@ export default function FarmerDashboard() {
                               {busyKey === `order-${order.id}-completed` ? "Completing…" : "Mark completed"}
                             </button>
                           )}
-                          {waitingPayment && <p className="text-sm text-amber-800">Delivered — waiting for the buyer&apos;s mock payment before completion.</p>}
+                          {waitingPayment && (
+                            <p className="text-sm text-amber-800">
+                              {DEMO_TOOLS_ENABLED
+                                ? "Delivered — waiting for the buyer's mock payment before completion."
+                                : t("Payment processing is currently unavailable. The order cannot be completed online.")}
+                            </p>
+                          )}
                           {order.status === "completed" && (
                             <p className="text-sm text-forest-800">Completed — sold quantity was deducted from the listing stock.</p>
                           )}

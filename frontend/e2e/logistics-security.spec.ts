@@ -9,12 +9,12 @@ async function login(page: Page, email: string) {
   await page.goto("/login");
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await page.getByTestId("login-submit").click();
   await expect(page).not.toHaveURL(/\/login$/);
 }
 
 async function logout(page: Page) {
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByTestId("sign-out").filter({ visible: true }).click();
   await expect(page).toHaveURL(/\/$/);
 }
 

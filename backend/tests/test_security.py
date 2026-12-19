@@ -66,15 +66,20 @@ def test_general_rate_limit_is_per_route(client):
         reset_rate_limits()
 
 
-def test_production_secret_key_validation():
+def test_production_configuration_validation(monkeypatch):
+    monkeypatch.delenv("DEMO_DATA", raising=False)
     with pytest.raises(ValidationError):
         Settings(ENVIRONMENT="production", SECRET_KEY=DEV_SECRET_KEY)
     with pytest.raises(ValidationError):
         Settings(ENVIRONMENT="production", SECRET_KEY="short")
     valid = Settings(ENVIRONMENT="production", SECRET_KEY="a-secure-random-production-key-1234567890")
     assert valid.is_production is True
+    assert valid.DEMO_DATA is False
+    with pytest.raises(ValidationError, match="DEMO_DATA must be false"):
+        Settings(ENVIRONMENT="production", SECRET_KEY="a-secure-random-production-key-1234567890", DEMO_DATA=True)
     development = Settings(ENVIRONMENT="development", SECRET_KEY=DEV_SECRET_KEY)
     assert development.is_production is False
+    assert development.DEMO_DATA is True
 
 
 def test_reset_token_hidden_when_debug_disabled_or_in_production(client):

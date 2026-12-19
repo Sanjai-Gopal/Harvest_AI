@@ -40,14 +40,20 @@ export default function AdminDashboard() {
         }
       />
 
-      <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
-        <DemoTag label="Seeded demo data" />
-        <p className="max-w-4xl flex-1 leading-relaxed">
-          Records flagged <span className="font-semibold">Demo</span> are seeded examples created for the hackathon demo. They are
-          counted separately from records created during live walkthroughs, and all other rows were produced by real requests to this
-          running instance.
-        </p>
-      </div>
+      {data && (
+        data.demo_data_enabled ||
+        data.counts.demo_listings > 0 ||
+        data.counts.demo_orders > 0 ||
+        data.counts.synthetic_price_records > 0
+      ) && (
+        <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-sm text-amber-900">
+          <DemoTag label="Seeded demo data" />
+          <p className="max-w-4xl flex-1 leading-relaxed">
+            Records flagged <span className="font-semibold">Demo</span> are seeded examples and are counted separately from activity
+            created through the application.
+          </p>
+        </div>
+      )}
 
       <nav aria-label="Admin sections" className="mt-6 flex flex-wrap gap-2">
         {([
@@ -80,7 +86,7 @@ export default function AdminDashboard() {
             <StatCard
               label="Listings"
               value={data.counts.listings}
-              hint={`${data.counts.active_listings} available · ${data.counts.demo_listings} demo`}
+              hint={`${data.counts.active_listings} available${data.counts.demo_listings > 0 ? ` · ${data.counts.demo_listings} demo` : ""}`}
             />
             <StatCard
               label="Purchase requests"
@@ -90,17 +96,19 @@ export default function AdminDashboard() {
             <StatCard
               label="Orders"
               value={data.counts.orders}
-              hint={`${data.counts.completed_orders} completed · ${data.counts.demo_orders} demo`}
+              hint={`${data.counts.completed_orders} completed${data.counts.demo_orders > 0 ? ` · ${data.counts.demo_orders} demo` : ""}`}
             />
             <StatCard
               label="Completed order value"
               value={inr(data.counts.completed_order_value)}
-              hint="Sum of persisted completed order totals (includes mock-paid demo orders)"
+              hint="Sum of persisted completed order totals"
             />
             <StatCard
               label="Price observations"
               value={num(data.counts.price_records)}
-              hint={`${num(data.counts.synthetic_price_records)} synthetic demo records`}
+              hint={data.counts.synthetic_price_records > 0
+                ? `${num(data.counts.synthetic_price_records)} synthetic demo records`
+                : "Recorded market observations"}
             />
             <StatCard
               label="Storage / transport"

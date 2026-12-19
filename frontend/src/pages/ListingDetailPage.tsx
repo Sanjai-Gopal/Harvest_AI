@@ -3,12 +3,15 @@ import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { formatDate, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import { BUYER_ROLES, SELLER_ROLES, type Listing, type PurchaseRequest } from "../types";
 import { DemoTag, ErrorBanner, GradeBadge, Spinner, StatusBadge } from "../components/ui";
 
 export default function ListingDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
+  const { t } = useI18n();
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -385,7 +388,11 @@ export default function ListingDetailPage() {
               <li>The farmer accepts or rejects your request.</li>
               <li>If accepted, you place the order and stock is reserved for you.</li>
               <li>The order is confirmed, dispatched and delivered.</li>
-              <li>You pay via the labelled mock gateway, then mark the order completed.</li>
+              <li>
+                {DEMO_TOOLS_ENABLED
+                  ? "You pay via the labelled mock gateway, then mark the order completed."
+                  : t("Payment processing is currently unavailable. The order cannot be completed online.")}
+              </li>
             </ol>
           </div>
         </aside>

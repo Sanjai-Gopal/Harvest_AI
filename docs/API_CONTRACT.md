@@ -69,14 +69,14 @@ Static uploads are served at `/uploads/<filename>`.
 | POST | `/auth/register` | Public | `RegisterRequest` | `201` `{access_token, token_type:"bearer", user}`. Creates role-specific profile rows; `fpo_admin` with `organization` creates an `Organization`. Rejects duplicate email (`409`), non-self-registerable role (`400`). |
 | POST | `/auth/login` | Public | `{email, password}` | `{access_token, token_type, user}`; `401` invalid credentials; `403` deactivated; updates `last_login_at`, writes audit log |
 | GET | `/auth/me` | Bearer | — | `User` object (with `role`, `role_label`, `farmer_profile` or `buyer_profile`) |
-| PATCH | `/auth/me` | Bearer | `UserUpdateRequest` (`full_name?`, `phone?`, `preferred_language?` en/ta/hi, `avatar_url?`) | Updated `User` |
+| PATCH | `/auth/me` | Bearer | `UserUpdateRequest` (`full_name?`, `phone?`, `preferred_language?` en/ta/hi/bn, `avatar_url?`) | Updated `User` |
 | POST | `/auth/change-password` | Bearer | `{current_password, new_password}` (min 8) | `{message}`; `400` if current password wrong |
 | POST | `/auth/forgot-password` | Public | `{email}` | Always returns a generic message. If account exists and is active, creates a 30-minute single-use reset token; only when `DEBUG=true` **and** `ENVIRONMENT != "production"`, the response also includes `dev_reset_token` and `dev_note` because no email provider is configured; production never exposes it |
 | POST | `/auth/reset-password` | Public | `{token, new_password}` (min 8) | `{message}`; `400` invalid/expired/used token |
 | POST | `/auth/verify-profile` | Bearer | `{note?, document_url?}` | Sets farmer/buyer verification status to `pending` with submitted note/document; returns `{message}` |
 | GET | `/auth/demo-accounts` | Public | — | List of `{role, role_label, email, password}` for seeded demo accounts (empty/none if seeding disabled) |
 
-`RegisterRequest`: `{role, email, password (8–128), full_name (2–160), phone?, preferred_language? ("en"|"ta"|"hi"), farmer_profile?, buyer_profile?, organization?, storage_profile?, transport_profile?}`. `storage_profile` accepts company/contact/address/district/state/service_areas; `transport_profile` accepts company_name/service_areas/base_rate_per_km/min_charge.
+`RegisterRequest`: `{role, email, password (8–128), full_name (2–160), phone?, preferred_language? ("en"|"ta"|"hi"|"bn"), farmer_profile?, buyer_profile?, organization?, storage_profile?, transport_profile?}`. `storage_profile` accepts company/contact/address/district/state/service_areas; `transport_profile` accepts company_name/service_areas/base_rate_per_km/min_charge.
 `FarmerProfileIn`: `farm_name, village, district, state, latitude?, longitude?, land_size_acres?, primary_crops, farming_type, bio, fpo_id?`.
 `BuyerProfileIn`: `business_name, buyer_type, gst_number, address, city, district, state, latitude?, longitude?, preferred_crops, monthly_volume_kg, max_price_per_kg?, delivery_preference`.
 `OrganizationIn`: `name (2–200), org_type ("fpo"|"cooperative"|"company"), registration_number, state, district, contact_email, contact_phone, description`.
@@ -182,7 +182,7 @@ All GET endpoints in this group are public unless noted. All price responses car
 | GET | `/ai/buyer-matches` | `SELLER_ROLES`/admin, owner/admin | `listing_id*`, `persist`, `limit (1–25, default 10)` | Same ranking payload as `/listings/{id}/buyer-matches` |
 | GET | `/ai/buyer-recommendations` | `SELLER_ROLES`/admin | — | Latest persisted recommendation snapshots for caller's listings |
 | GET | `/ai/forecast-history` | Public | `crop_id`, `forecast_type`, `limit (1–100, default 20)` | Persisted forecast runs |
-| POST | `/ai/assistant` | Public (optional Bearer) | `AssistantRequest {message (1–1000), language ("en"|"ta"|"hi", default "en"), context {}}` | `{reply, intent, language, crop?, disclaimer, engine, suggested_actions?, data?}`. Deterministic, DB-grounded; optional HF polishing only when env credentials configured (engine reflects actual path) |
+| POST | `/ai/assistant` | Public (optional Bearer) | `AssistantRequest {message (1–1000), language ("en"|"ta"|"hi"|"bn", default "en"), context {}}` | `{reply, intent, language, crop?, disclaimer, engine, suggested_actions?, data?}`. Deterministic, DB-grounded; optional HF polishing only when env credentials configured (engine reflects actual path) |
 
 ---
 

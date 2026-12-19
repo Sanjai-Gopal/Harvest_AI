@@ -119,6 +119,10 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Production requires SECRET_KEY to be a unique random value of at least 32 characters"
                 )
+            if "DEMO_DATA" not in self.model_fields_set:
+                self.DEMO_DATA = False
+            elif self.DEMO_DATA:
+                raise ValueError("DEMO_DATA must be false in production; demo accounts and sample records are not production data")
         return self
 
 

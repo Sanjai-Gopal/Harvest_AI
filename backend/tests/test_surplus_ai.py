@@ -172,5 +172,15 @@ def test_assistant_is_grounded_and_multilingual(client):
     assert tamil["language"] == "ta"
     assert "₹" in tamil["reply"]
 
+    bengali = client.post(
+        "/api/ai/assistant", json={"message": "টমেটো দাম কত?", "language": "bn"}
+    )
+    assert bengali.status_code == 200, bengali.text
+    bengali_body = bengali.json()
+    assert bengali_body["language"] == "bn"
+    assert bengali_body["intent"] == "price"
+    assert "সর্বশেষ" in bengali_body["reply"]
+    assert "₹" in bengali_body["reply"]
+
     greeting = client.post("/api/ai/assistant", json={"message": "hello", "language": "en"}).json()
     assert greeting["intent"] in {"greeting", "general"} and greeting["reply"]
