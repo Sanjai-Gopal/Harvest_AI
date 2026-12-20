@@ -65,7 +65,6 @@ const BuyerDashboard = lazyWithRetry(() => import("./pages/BuyerDashboard"));
 const FarmerDashboard = lazyWithRetry(() => import("./pages/FarmerDashboard"));
 const HomePage = lazyWithRetry(() => import("./pages/HomePage"));
 const IntelligencePage = lazyWithRetry(() => import("./pages/IntelligencePage"));
-const ElevenLabsStudioPage = lazyWithRetry(() => import("./pages/ElevenLabsStudioPage"));
 const ListingDetailPage = lazyWithRetry(() => import("./pages/ListingDetailPage"));
 const LoginPage = lazyWithRetry(() => import("./pages/LoginPage"));
 const MarketplacePage = lazyWithRetry(() => import("./pages/MarketplacePage"));
@@ -155,7 +154,6 @@ export default function App() {
           <Route path="/ai/profit-calculator" element={<Protected roles={SELLER_ROLES}><ProfitCalculatorPage /></Protected>} />
           <Route path="/ai/npk-advisor" element={<Protected roles={SELLER_ROLES}><NPKAdvisorPage /></Protected>} />
           <Route path="/ai/govt-schemes" element={<Protected roles={SELLER_ROLES}><GovtSchemesPage /></Protected>} />
-          <Route path="/elevenlabs" element={<Protected><ElevenLabsStudioPage /></Protected>} />
 
           {/* Surplus */}
           <Route path="/surplus" element={<SurplusPage />} />

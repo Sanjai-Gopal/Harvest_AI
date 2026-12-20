@@ -8,7 +8,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.deps import client_ip, get_current_user, get_optional_user, require_roles
+from app.core.deps import client_ip, get_current_user, get_optional_user, require_aadhaar_verified, require_roles
 from app.core.roles import RoleName
 from app.core.services import audit, get_or_404, paginate, serialize_listing
 from app.core.storage import resolve_image_url, save_image_bytes
@@ -172,6 +172,7 @@ def create_listing(
     user: User = Depends(require_roles("farmer", "fpo_admin")),
     db: Session = Depends(get_db),
 ):
+    require_aadhaar_verified(user)
     crop = _validate_listing_fields(payload, db)
     fp = user.farmer_profile
     listing = ProduceListing(

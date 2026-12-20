@@ -9,13 +9,11 @@ import VoiceAgentWidget from "./VoiceAgentWidget";
 function BrandLogo() {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-forest-700 text-cream-50 shadow-xs">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
-          <path d="M12 19V8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          <path d="M12 13c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6Z" fill="currentColor" fillOpacity="0.9" />
-          <path d="M12 11c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6Z" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
-        </svg>
-      </span>
+      <img
+        src="/images/harvestai-logo.jpg"
+        alt="HarvestAI"
+        className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-xs ring-1 ring-forest-900/10"
+      />
       <span className="font-display text-[19px] font-bold tracking-tight text-forest-950">
         Harvest<span className="text-forest-600">AI</span>
       </span>

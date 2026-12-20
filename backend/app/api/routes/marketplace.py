@@ -8,7 +8,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.deps import client_ip, get_current_user, require_roles
+from app.core.deps import client_ip, get_current_user, require_aadhaar_verified, require_roles
 from app.core.roles import BUYER_ROLES, RoleName, as_values
 from app.core.services import (
     audit,
@@ -148,6 +148,7 @@ def create_purchase_request(
 ):
     if user.role_name not in BUYER_ROLE_VALUES:
         raise HTTPException(status_code=403, detail="Only buyer accounts can submit purchase requests")
+    require_aadhaar_verified(user)
     listing = get_or_404(db, ProduceListing, payload.listing_id, "Listing")
     if listing.farmer_id == user.id:
         raise HTTPException(status_code=400, detail="You cannot request your own listing")
@@ -252,6 +253,7 @@ def create_order(
 ):
     if user.role_name not in BUYER_ROLE_VALUES:
         raise HTTPException(status_code=403, detail="Only buyer accounts can place orders")
+    require_aadhaar_verified(user)
     listing_ids = [i.listing_id for i in payload.items]
     if len(set(listing_ids)) != len(listing_ids):
         raise HTTPException(status_code=400, detail="Duplicate listings in order items are not allowed")

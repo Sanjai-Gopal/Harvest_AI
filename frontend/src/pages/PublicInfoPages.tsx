@@ -162,12 +162,85 @@ export function ForgotPasswordPage() {
   );
 }
 
+const VERHOEFF_D = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  [1, 2, 3, 4, 0, 6, 7, 8, 9, 5],
+  [2, 3, 4, 0, 1, 7, 8, 9, 5, 6],
+  [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+  [4, 0, 1, 2, 3, 9, 5, 6, 7, 8],
+  [5, 9, 8, 7, 6, 0, 4, 3, 2, 1],
+  [6, 5, 9, 8, 7, 1, 0, 4, 3, 2],
+  [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+  [8, 7, 6, 5, 9, 3, 2, 1, 0, 4],
+  [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+];
+const VERHOEFF_P = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  [1, 5, 7, 6, 2, 8, 3, 0, 9, 4],
+  [5, 8, 0, 3, 7, 9, 6, 1, 4, 2],
+  [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+  [9, 4, 5, 3, 1, 2, 6, 8, 7, 0],
+  [4, 2, 8, 6, 5, 7, 3, 9, 0, 1],
+  [2, 7, 9, 3, 8, 0, 6, 4, 1, 5],
+  [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+];
+
+function isValidAadhaarClient(digits: string): boolean {
+  if (!/^\d{12}$/.test(digits)) return false;
+  if (digits[0] === "0" || digits[0] === "1") return false;
+  if (new Set(digits.split("")).size === 1) return false;
+  let c = 0;
+  for (let i = 0; i < digits.length; i++) {
+    c = VERHOEFF_D[c][VERHOEFF_P[i % 8][Number(digits[digits.length - 1 - i])]];
+  }
+  return c === 0;
+}
+
 export function VerifyProfilePage() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
+  const [aadhaarRaw, setAadhaarRaw] = useState("");
+  const [showAadhaar, setShowAadhaar] = useState(false);
+  const [consent, setConsent] = useState(false);
+  const [aadhaarBusy, setAadhaarBusy] = useState(false);
+  const [aadhaarMsg, setAadhaarMsg] = useState("");
+  const [aadhaarErr, setAadhaarErr] = useState("");
+
   const [note, setNote] = useState("");
   const [docUrl, setDocUrl] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
+
+  const digits = aadhaarRaw.replace(/\D/g, "").slice(0, 12);
+  const formattedAadhaar = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+  const checksumOk = digits.length === 12 && isValidAadhaarClient(digits);
+
+  async function submitAadhaar(e: FormEvent) {
+    e.preventDefault();
+    setAadhaarErr("");
+    setAadhaarMsg("");
+    if (!checksumOk) {
+      setAadhaarErr("Please enter a valid 12-digit Aadhaar number (Verhoeff checksum failed).");
+      return;
+    }
+    if (!consent) {
+      setAadhaarErr("Please confirm privacy consent before verifying.");
+      return;
+    }
+    setAadhaarBusy(true);
+    try {
+      const res = await api<{ message: string }>("/auth/verify-aadhaar", {
+        method: "POST",
+        body: { aadhaar_number: digits, consent },
+      });
+      setAadhaarMsg(res.message);
+      setAadhaarRaw("");
+      await refresh();
+    } catch (err) {
+      setAadhaarErr(errorMessage(err));
+    } finally {
+      setAadhaarBusy(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -181,16 +254,95 @@ export function VerifyProfilePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
-      <div className="card p-6 space-y-4">
-        <h1 className="text-2xl text-forest-950">Profile Verification</h1>
-        <p className="text-sm text-stone-600">Account: {user?.full_name} ({user?.role_label})</p>
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
+      <div className="card space-y-4 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest-700">Identity & Duplicate Prevention</p>
+            <h1 className="mt-1 text-2xl text-forest-950">Aadhaar Verification</h1>
+          </div>
+          {user?.aadhaar_verified ? (
+            <span className="chip bg-forest-100 text-forest-800">Verified · {user.aadhaar_masked || "XXXX XXXX"}</span>
+          ) : (
+            <span className="chip bg-amber-100 text-amber-800">Required to Buy / Sell / Organize</span>
+          )}
+        </div>
+
+        <p className="text-sm text-stone-600">
+          Account: <span className="font-semibold text-forest-950" data-no-translate="true">{user?.full_name}</span> ({user?.role_label})
+        </p>
+
+        <div className="grid gap-2 rounded-xl border border-stone-200 bg-cream-50 p-3 text-xs text-stone-600 sm:grid-cols-3">
+          <span>Zero raw Aadhaar storage</span>
+          <span>HMAC-SHA256 duplicate block</span>
+          <span>UIDAI Verhoeff checksum</span>
+        </div>
+
+        {user?.aadhaar_verified ? (
+          <div className="rounded-xl border border-forest-200 bg-forest-50 p-4 text-sm text-forest-900">
+            Your Aadhaar (<span className="font-mono font-semibold">{user.aadhaar_masked}</span>) is verified. You can buy, sell, and organize on HarvestAI.
+          </div>
+        ) : (
+          <form onSubmit={submitAadhaar} className="space-y-4">
+            <div>
+              <div className="flex items-center justify-between">
+                <label className="label" htmlFor="aadhaar-input">12-Digit Aadhaar Number</label>
+                <button
+                  type="button"
+                  onClick={() => setShowAadhaar((v) => !v)}
+                  className="text-xs font-semibold text-forest-700 hover:underline"
+                >
+                  {showAadhaar ? "Hide" : "Show"}
+                </button>
+              </div>
+              <input
+                id="aadhaar-input"
+                type={showAadhaar ? "text" : "password"}
+                inputMode="numeric"
+                autoComplete="off"
+                className="input font-mono tracking-widest"
+                placeholder="XXXX XXXX XXXX"
+                value={showAadhaar ? formattedAadhaar : digits}
+                onChange={(e) => setAadhaarRaw(e.target.value)}
+                required
+              />
+              {digits.length > 0 && (
+                <p className={`mt-1 text-xs ${checksumOk ? "text-forest-700" : "text-amber-700"}`}>
+                  {digits.length}/12 digits · {checksumOk ? "Valid Verhoeff checksum" : "Enter a valid 12-digit Aadhaar number"}
+                </p>
+              )}
+            </div>
+
+            <label className="flex items-start gap-2.5 text-xs leading-relaxed text-stone-600">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-stone-300 text-forest-700"
+              />
+              <span>
+                I consent to one-way cryptographic Aadhaar verification to prevent duplicate accounts. My raw 12-digit Aadhaar number is never stored or shared.
+              </span>
+            </label>
+
+            {aadhaarErr && <ErrorBanner message={aadhaarErr} />}
+            {aadhaarMsg && <p className="rounded-lg bg-forest-50 p-3 text-sm text-forest-800">{aadhaarMsg}</p>}
+
+            <button type="submit" className="btn-primary" disabled={aadhaarBusy}>
+              {aadhaarBusy ? "Verifying…" : "Verify Aadhaar"}
+            </button>
+          </form>
+        )}
+      </div>
+
+      <div className="card space-y-4 p-6">
+        <h2 className="text-xl text-forest-950">Farm / Organization Details (Optional)</h2>
         <form onSubmit={submit} className="space-y-4">
           <div><label className="label">Verification Note / Farm or Business ID</label><textarea required className="input" value={note} onChange={(e) => setNote(e.target.value)} /></div>
           <div><label className="label">Document Link (optional)</label><input className="input" value={docUrl} onChange={(e) => setDocUrl(e.target.value)} /></div>
           {error && <ErrorBanner message={error} />}
           {msg && <p className="rounded-lg bg-forest-50 p-3 text-sm text-forest-800">{msg}</p>}
-          <button type="submit" className="btn-primary">Submit Verification</button>
+          <button type="submit" className="btn-secondary">Submit Organization Note</button>
         </form>
       </div>
     </div>

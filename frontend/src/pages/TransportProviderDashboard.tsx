@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
 import { errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import {
   createVehicle,
   deleteVehicle,
@@ -46,6 +47,7 @@ function actionsFor(booking: TransportBooking): TransportBookingActionName[] {
 }
 
 export default function TransportProviderDashboard() {
+  const { t } = useI18n();
   const [overview, setOverview] = useState<TransportProviderOverview | null>(null);
   const [bookings, setBookings] = useState<Paginated<TransportBooking> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -212,17 +214,17 @@ export default function TransportProviderDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <PageHeader eyebrow="Transport provider workspace" title={overview?.provider.company_name || "Transport provider"} subtitle="Maintain pricing and vehicles, accept feasible loads, assign a vehicle with enough capacity, and record each delivery milestone. Status history is manual — no live GPS integration." actions={<button type="button" className="btn-secondary" disabled={loading} onClick={() => void load(false)}>Refresh</button>} />
+      <PageHeader eyebrow={t("Transport provider workspace")} title={overview?.provider.company_name || t("Transport provider")} subtitle={t("Maintain pricing and vehicles, accept feasible loads, assign a vehicle with enough capacity, and record each delivery milestone. Status history is manual — no live GPS integration.")} actions={<button type="button" className="btn-secondary" disabled={loading} onClick={() => void load(false)}>{t("Refresh")}</button>} />
       {notice && <p role="status" className="mb-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">{notice}</p>}
       {actionError && <div className="mb-5"><ErrorBanner message={actionError} /></div>}
 
       {loading && !overview ? <Spinner label="Loading transport provider dashboard…" /> : error || !overview ? <ErrorBanner message={error || "Could not load provider data."} onRetry={() => void load(true)} /> : (
         <>
-          <section aria-label="Transport provider summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Fleet" value={overview.summary.vehicles} hint={`${overview.summary.available_vehicles} available · ${overview.summary.refrigerated_vehicles} refrigerated`} />
-            <StatCard label="Booking pipeline" value={overview.summary.bookings} hint={`${overview.summary.pending_requests} pending · ${overview.summary.in_transit_bookings} in transit · ${overview.summary.demo_bookings} demo`} />
-            <StatCard label="Deliveries" value={overview.summary.delivered_bookings} hint={`${overview.summary.cancelled_bookings} cancelled bookings`} />
-            <StatCard label="Delivered estimate value" value={inr(overview.summary.delivered_value, 2)} hint="Provider estimates, not settled payments" />
+          <section aria-label={t("Transport provider summary")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label={t("Fleet")} value={overview.summary.vehicles} hint={`${overview.summary.available_vehicles} ${t("available")} · ${overview.summary.refrigerated_vehicles} ${t("refrigerated")}`} />
+            <StatCard label={t("Booking pipeline")} value={overview.summary.bookings} hint={`${overview.summary.pending_requests} ${t("pending")} · ${overview.summary.in_transit_bookings} ${t("in transit")}`} />
+            <StatCard label={t("Deliveries")} value={overview.summary.delivered_bookings} hint={`${overview.summary.cancelled_bookings} ${t("cancelled bookings")}`} />
+            <StatCard label={t("Delivered estimate value")} value={inr(overview.summary.delivered_value, 2)} hint={t("Provider estimates, not settled payments")} />
           </section>
           <p className="mt-3 text-xs text-stone-500">{overview.note}</p>
 

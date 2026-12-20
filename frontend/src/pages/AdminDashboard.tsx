@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
 import type { AdminOverview } from "../types";
 import AdminManagement, { type AdminSection } from "./AdminManagement";
 
 export default function AdminDashboard() {
+  const { t } = useI18n();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -30,12 +32,12 @@ export default function AdminDashboard() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="Platform administration"
-        title="Activity overview"
-        subtitle="Read-only snapshot of persisted users, listings, requests, orders and audit activity. Counts come directly from the database — nothing here is estimated or inflated into spoilage-saved claims."
+        eyebrow={t("Platform administration")}
+        title={t("Activity overview")}
+        subtitle={t("Read-only snapshot of persisted users, listings, requests, orders and audit activity. Counts come directly from the database — nothing here is estimated or inflated into spoilage-saved claims.")}
         actions={
           <button type="button" className="btn-secondary" onClick={() => void load()} disabled={loading}>
-            Refresh
+            {t("Refresh")}
           </button>
         }
       />
@@ -55,14 +57,14 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <nav aria-label="Admin sections" className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label={t("Admin sections")} className="mt-6 flex flex-wrap gap-2">
         {([
-          ["overview", "Overview"],
-          ["users", "Users"],
-          ["logistics", "Logistics & orders"],
-          ["analytics", "Analytics"],
-          ["settings", "Settings"],
-          ["audit", "Audit log"],
+          ["overview", t("Overview")],
+          ["users", t("Users")],
+          ["logistics", t("Logistics & orders")],
+          ["analytics", t("Analytics")],
+          ["settings", t("Settings")],
+          ["audit", t("Audit log")],
         ] as const).map(([value, label]) => (
           <button key={value} type="button" className={section === value ? "btn-primary !py-2 text-xs" : "btn-secondary !py-2 text-xs"} aria-pressed={section === value} onClick={() => setSection(value)}>
             {label}

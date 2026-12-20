@@ -190,10 +190,10 @@ export default function SurplusPage() {
       {/* Summary */}
       {summary && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Active alerts" value={summary.active_alerts} hint={`${summary.claimed_alerts} claimed so far`} />
-          <StatCard label="Produce at risk" value={`${num(summary.kg_at_risk)} kg`} hint="Total quantity on active alerts" />
-          <StatCard label="Value at risk" value={inr(summary.value_at_risk)} hint={`vs ${inr(summary.full_value)} at original prices`} />
-          <StatCard label="High-risk listings" value={summary.high_risk_listings} hint="Harvest age ≥ 60% of shelf life" />
+          <StatCard label={t("Active alerts")} value={summary.active_alerts} hint={`${summary.claimed_alerts} ${t("claimed so far")}`} />
+          <StatCard label={t("Produce at risk")} value={`${num(summary.kg_at_risk)} ${t("kg")}`} hint={t("Total quantity on active alerts")} />
+          <StatCard label={t("Value at risk")} value={inr(summary.value_at_risk)} hint={`${t("vs")} ${inr(summary.full_value)} ${t("at original prices")}`} />
+          <StatCard label={t("High-risk listings")} value={summary.high_risk_listings} hint={t("Harvest age ≥ 60% of shelf life")} />
         </div>
       )}
 

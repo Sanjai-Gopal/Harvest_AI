@@ -78,6 +78,8 @@ def _base_users(db: Session) -> dict[str, User]:
     role_map = {r.name: r for r in db.query(Role).all()}
 
     def make(email: str, name: str, role: str, phone: str = "", verified: bool = True, lang: str = "en") -> User:
+        from app.core.aadhaar import aadhaar_hmac
+        last4 = (phone[-4:] if len(phone) >= 4 else "9999")
         u = User(
             email=email,
             full_name=name,
@@ -86,6 +88,9 @@ def _base_users(db: Session) -> dict[str, User]:
             role_id=role_map[role].id,
             is_active=True,
             is_verified=verified,
+            aadhaar_hash=aadhaar_hmac(f"seed:{email}") if verified else None,
+            aadhaar_last4=last4 if verified else "",
+            aadhaar_verified_at=utcnow() if verified else None,
             preferred_language=lang,
         )
         db.add(u)

@@ -60,6 +60,9 @@ export interface User {
   role_label: string;
   is_active: boolean;
   is_verified: boolean;
+  aadhaar_verified?: boolean;
+  aadhaar_masked?: string;
+  aadhaar_verified_at?: string | null;
   preferred_language: string;
   avatar_url: string;
   created_at: string | null;

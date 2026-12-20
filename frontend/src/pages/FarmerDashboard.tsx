@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { DemoTag, EmptyState, ErrorBanner, GradeBadge, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
+import { AadhaarGateBanner, DemoTag, EmptyState, ErrorBanner, GradeBadge, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
@@ -164,6 +164,8 @@ export default function FarmerDashboard() {
         <StatCard label={t("Active orders")} value={activeOrders.length} hint={`${completedOrders.length} ${t("completed")}`} />
         <StatCard label={t("Completed sales value")} value={inr(completedValue)} hint={t("Subtotal of completed orders (excl. transport)")} />
       </div>
+
+      {user && !user.aadhaar_verified && <AadhaarGateBanner />}
 
       <section aria-label="Farmer quick tools" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Link to="/ai/crop-recommendation" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">

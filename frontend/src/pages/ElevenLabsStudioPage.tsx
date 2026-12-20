@@ -65,6 +65,7 @@ export default function ElevenLabsStudioPage() {
   const [dubbing, setDubbing] = useState<Record<string, unknown> | null>(null);
   const [transcript, setTranscript] = useState("");
   const [agentUrl, setAgentUrl] = useState("");
+  const [retrainNotice, setRetrainNotice] = useState("");
   const [phoneNumbers, setPhoneNumbers] = useState<Array<{ phone_number?: string; label?: string; provider?: string }>>([]);
   const [outputs, setOutputs] = useState<Partial<Record<AudioSlot, string>>>({});
   const outputsRef = useRef(outputs);
@@ -231,7 +232,30 @@ export default function ElevenLabsStudioPage() {
         </Section>
 
         <section className={`${cardClass} lg:col-span-2`}>
-          <div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="font-display text-lg text-forest-950">HarvestAI voice agent</h2><p className="mt-1 text-sm leading-5 text-stone-600">Start a browser voice session with your configured ElevenLabs agent.</p></div><button className="btn-primary" onClick={startAgent} disabled={!status?.agent_ready || !!busy}>{busy === "agent" ? "Connecting…" : "Start voice session"}</button></div>
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h2 className="font-display text-lg text-forest-950">HarvestAI voice agent</h2>
+              <p className="mt-1 text-sm leading-5 text-stone-600">Start a browser voice session or retrain your ElevenLabs agent with all 19 HarvestAI voice actions.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={!status?.agent_ready || !!busy}
+                onClick={() =>
+                  void run("retrain", async () => {
+                    setRetrainNotice("");
+                    const res = await api<{ status: string; client_tools_count: number }>("/elevenlabs/retrain-agent", { method: "POST" });
+                    setRetrainNotice(`Agent retrained and synced with ${res.client_tools_count} voice actions.`);
+                  })
+                }
+              >
+                {busy === "retrain" ? "Retraining…" : "Retrain Voice Agent"}
+              </button>
+              <button className="btn-primary" onClick={startAgent} disabled={!status?.agent_ready || !!busy}>{busy === "agent" ? "Connecting…" : "Start voice session"}</button>
+            </div>
+          </div>
+          {retrainNotice && <p role="status" className="mt-3 rounded-xl border border-forest-200 bg-forest-50 px-3.5 py-2 text-xs font-medium text-forest-800">{retrainNotice}</p>}
           <div className="mt-4 rounded-xl border border-stone-200 bg-stone-50 p-3 text-xs text-stone-700">
             <strong>Phone / Toll Calling:</strong>{" "}
             {phoneNumbers.length > 0

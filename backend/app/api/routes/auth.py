@@ -8,6 +8,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.core.aadhaar import aadhaar_hmac, validate_aadhaar_format
 from app.core.config import settings
 from app.core.deps import client_ip, get_current_user
 from app.core.roles import ROLE_LABELS, RoleName, as_values
@@ -842,3 +843,72 @@ def google_sign_in(payload: GoogleAuthRequest, request: Request, db: Session = D
 
     return _token_response(user)
 
+
+
+@router.post("/verify-aadhaar")
+def verify_aadhaar(
+    request: Request,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Verify user's 12-digit Aadhaar using Verhoeff checksum + keyed HMAC duplicate guard."""
+    consent = bool(payload.get("consent"))
+    if not consent:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit consent is required for privacy-preserving Aadhaar verification.",
+        )
+    ok, result = validate_aadhaar_format(str(payload.get("aadhaar_number") or ""))
+    if not ok:
+        raise HTTPException(status_code=400, detail=result)
+
+    digits = result
+    digest = aadhaar_hmac(digits)
+    if current_user.aadhaar_hash == digest and current_user.aadhaar_verified_at:
+        return {
+            "message": "Aadhaar is already verified for this account.",
+            "user": serialize_user(current_user),
+        }
+
+    existing = (
+        db.query(User)
+        .filter(User.aadhaar_hash == digest, User.id != current_user.id)
+        .first()
+    )
+    if existing:
+        audit(
+            db,
+            current_user,
+            "aadhaar_duplicate_blocked",
+            "user",
+            current_user.id,
+            "Blocked duplicate Aadhaar verification attempt",
+            client_ip(request),
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail="This Aadhaar number is already linked to another HarvestAI account. Duplicate accounts are not permitted.",
+        )
+
+    current_user.aadhaar_hash = digest
+    current_user.aadhaar_last4 = digits[-4:]
+    current_user.aadhaar_verified_at = utcnow()
+    current_user.is_verified = True
+    db.flush()
+    audit(
+        db,
+        current_user,
+        "aadhaar_verified",
+        "user",
+        current_user.id,
+        f"Verified Aadhaar ending in {digits[-4:]}",
+        client_ip(request),
+    )
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "message": f"Aadhaar XXXX XXXX {digits[-4:]} verified successfully.",
+        "user": serialize_user(current_user),
+    }

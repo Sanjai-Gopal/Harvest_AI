@@ -259,8 +259,63 @@ def _latest_crop_price(db: Session, crop_name: str) -> Optional[float]:
     return float(row[0]) if row else None
 
 
+def _live_weather_for_location(location: str) -> Optional[dict]:
+    loc = (location or "").strip()
+    if not loc:
+        return None
+    try:
+        geo = httpx.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": loc, "count": 1, "language": "en", "format": "json"},
+            timeout=4.0,
+        )
+        results = geo.json().get("results") if geo.status_code == 200 else None
+        if not results:
+            return None
+        lat, lon = results[0]["latitude"], results[0]["longitude"]
+        wx = httpx.get(
+            "https://api.open-meteo.com/v1/forecast",
+            params={"latitude": lat, "longitude": lon, "current": "temperature_2m,relative_humidity_2m"},
+            timeout=4.0,
+        )
+        if wx.status_code != 200:
+            return None
+        cur = wx.json().get("current") or {}
+        if "temperature_2m" in cur:
+            return {
+                "temperature_c": float(cur["temperature_2m"]),
+                "humidity_pct": float(cur.get("relative_humidity_2m", 65)),
+                "source": "Open-Meteo Live Weather",
+            }
+    except Exception:
+        return None
+    return None
+
+
+def _gemini_short_insight(prompt: str) -> Optional[str]:
+    api_key = settings.LLM_API_KEY or settings.GEMINI_API_KEY or settings.GOOGLE_API_KEY
+    if not api_key:
+        return None
+    for model in ("gemini-2.5-flash", "gemini-3-flash-preview"):
+        try:
+            resp = httpx.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}",
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+                timeout=8.0,
+            )
+            if resp.status_code == 200:
+                cands = resp.json().get("candidates") or []
+                if cands:
+                    return cands[0]["content"]["parts"][0]["text"].strip()
+        except Exception:
+            continue
+    return None
+
+
 @router.post("/crop-recommendation")
 def recommend_crops(payload: CropRecommendationRequest, db: Session = Depends(get_db)):
+    live_wx = _live_weather_for_location(payload.location)
+    effective_temp = live_wx["temperature_c"] if live_wx else payload.temperature_c
     catalog = [
         {"crop": "Tomato", "soils": {"Red Loam", "Alluvial", "Sandy Loam"}, "seasons": {"Rabi", "Kharif", "Zaid"}, "temp": (18, 34), "storage": "Cold Storage (8-12°C)"},
         {"crop": "Onion", "soils": {"Red Loam", "Alluvial", "Black Cotton"}, "seasons": {"Rabi", "Kharif"}, "temp": (15, 35), "storage": "Ventilated Dry Warehouse"},
@@ -280,9 +335,9 @@ def recommend_crops(payload: CropRecommendationRequest, db: Session = Depends(ge
             score += 20
             reasons.append(f"Matches {payload.season} season (+20)")
         t_min, t_max = item["temp"]
-        if t_min <= payload.temperature_c <= t_max:
+        if t_min <= effective_temp <= t_max:
             score += 15
-            reasons.append(f"Optimal temperature {payload.temperature_c}°C (+15)")
+            reasons.append(f"Optimal temperature {effective_temp}°C (+15)")
         recs.append(
             {
                 "crop_name": item["crop"],
@@ -293,9 +348,14 @@ def recommend_crops(payload: CropRecommendationRequest, db: Session = Depends(ge
             }
         )
     recs.sort(key=lambda x: x["suitability_score"], reverse=True)
+    ai_insight = _gemini_short_insight(
+        f"Give a 2-sentence practical crop planning tip for {payload.location} ({payload.soil_type} soil, {payload.season} season, {effective_temp}°C). Top match: {recs[0]['crop_name']}."
+    )
     return {
         "location": payload.location,
+        "weather": live_wx or {"temperature_c": payload.temperature_c, "source": "User Input"},
         "recommendations": recs,
+        "ai_insight": ai_insight,
         "disclaimer": "Agronomic suitability estimate for planning only; consult local agricultural extension officers for field decisions.",
     }
 
@@ -428,11 +488,15 @@ def npk_soil_advisor(payload: NPKAdvisorRequest):
         crops = ["Tomato", "Potato", "Onion", "Mango"]
     else:
         crops = ["Onion", "Millet", "Pulses"]
+    ai_insight = _gemini_short_insight(
+        f"Give a 2-sentence soil & fertilizer tip for N={payload.nitrogen}, P={payload.phosphorus}, K={payload.potassium}, pH={payload.ph}, rainfall={payload.rainfall_mm}mm. Recommended crops: {', '.join(crops)}."
+    )
     return {
         "nutrients": statuses,
         "ph_assessment": ph_note,
         "recommended_crops": crops,
         "action_plan": actions or ["Soil NPK levels are balanced. Maintain with seasonal vermicompost."],
+        "ai_insight": ai_insight,
         "disclaimer": "Based on general agronomic thresholds; verify with an official Soil Health Card lab test.",
     }
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
+import { AadhaarGateBanner, DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
@@ -192,6 +192,7 @@ export default function BuyerDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {user && !user.aadhaar_verified && <AadhaarGateBanner />}
       <PageHeader
         eyebrow={user?.role_label ? `${t(user.role_label)}` : t("Buyer workspace")}
         title={`${t("Hello")}, ${user?.full_name?.split(" ")[0] ?? t("Buyer")}`}

@@ -41,13 +41,13 @@ test("Production readiness: all routes, strict RBAC, desktop & mobile, zero cons
   await expect(page.locator('nav[aria-label="Primary"] a[href="/farmer/listings/new"]')).toBeVisible();
   await expect(page.locator('nav[aria-label="Primary"] a[href="/marketplace"]')).toHaveCount(0);
 
-  for (const path of ["/farmer", "/farmer/listings/new", "/ai/crop-recommendation", "/ai/crop-health", "/ai/profit-calculator", "/ai/npk-advisor", "/ai/govt-schemes", "/intelligence", "/elevenlabs", "/notifications", "/verify-profile"]) {
+  for (const path of ["/farmer", "/farmer/listings/new", "/ai/crop-recommendation", "/ai/crop-health", "/ai/profit-calculator", "/ai/npk-advisor", "/ai/govt-schemes", "/intelligence", "/notifications", "/verify-profile"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(150);
     await expect(page.locator("#root")).not.toBeEmpty();
   }
   await page.goto("/buyer", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("Access restricted")).toBeVisible();
+  await expect(page.getByText(/Access restricted|அணுகல் கட்டுப்படுத்தப்பட்டது|पहुँच प्रतिबंधित|প্রবেশ সীমাবদ্ধ/)).toBeVisible();
 
   // 3. Buyer role + strict isolation
   await page.getByTestId("sign-out").click();
