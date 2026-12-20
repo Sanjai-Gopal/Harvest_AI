@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
+import { AadhaarGateBanner, DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, StatusBadge } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
@@ -192,25 +192,45 @@ export default function BuyerDashboard() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {user && !user.aadhaar_verified && <AadhaarGateBanner />}
       <PageHeader
-        eyebrow={user?.role_label ? `${user.role_label} workspace` : "Buyer workspace"}
-        title={`Hello, ${user?.full_name?.split(" ")[0] ?? "buyer"}`}
+        eyebrow={user?.role_label ? `${t(user.role_label)}` : t("Buyer workspace")}
+        title={`${t("Hello")}, ${user?.full_name?.split(" ")[0] ?? t("Buyer")}`}
         subtitle={DEMO_TOOLS_ENABLED
           ? "Track the purchase requests you have sent, convert accepted requests into orders, confirm dispatch, pay through the labelled mock gateway and complete the deal."
           : t("A connected marketplace for growers, buyers and providers.")}
         actions={
           <Link to="/marketplace" className="btn-primary">
-            Browse marketplace
+            {t("Browse marketplace")}
           </Link>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Pending requests" value={pendingRequests.length} hint="Awaiting farmer response" />
-        <StatCard label="Accepted — ready to order" value={acceptedAwaitingOrder.length} hint="Convert these into orders" />
-        <StatCard label="Active orders" value={activeOrders.length} hint={`${orders.length} total orders`} />
-        <StatCard label="Completed orders" value={completedOrders.length} hint="Delivered, paid and closed" />
+        <StatCard label={t("Pending requests")} value={pendingRequests.length} hint={t("Awaiting farmer response")} />
+        <StatCard label={t("Accepted — ready to order")} value={acceptedAwaitingOrder.length} hint={t("Convert these into orders")} />
+        <StatCard label={t("Active orders")} value={activeOrders.length} hint={`${orders.length} ${t("total orders")}`} />
+        <StatCard label={t("Completed orders")} value={completedOrders.length} hint={t("Delivered, paid and closed")} />
       </div>
+
+      <section aria-label="Buyer quick tools" className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link to="/marketplace" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">{t("Browse Produce")}</p>
+          <p className="mt-0.5 text-xs text-stone-600">{t("Filter by crop, grade & district")}</p>
+        </Link>
+        <Link to="/surplus" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Urgent Surplus Deals</p>
+          <p className="mt-0.5 text-xs text-stone-600">Claim discounted harvest lots</p>
+        </Link>
+        <Link to="/storage" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Cold Storage</p>
+          <p className="mt-0.5 text-xs text-stone-600">Reserve verified storage capacity</p>
+        </Link>
+        <Link to="/transport" className="card p-4 transition hover:border-forest-400 hover:bg-forest-50/40">
+          <p className="text-sm font-semibold text-forest-950">Book Transport</p>
+          <p className="mt-0.5 text-xs text-stone-600">Estimate freight &amp; track delivery</p>
+        </Link>
+      </section>
 
       {notice && (
         <p role="status" className="mt-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">

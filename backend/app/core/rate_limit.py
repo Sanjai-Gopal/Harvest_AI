@@ -19,8 +19,33 @@ class SlidingWindowRateLimiter:
     def __init__(self) -> None:
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
+        self._redis = None
+        if settings.REDIS_URL:
+            try:
+                import redis
 
-    def check(self, key: str, limit: int, window_seconds: int = 60) -> tuple[bool, int]:
+                self._redis = redis.Redis.from_url(settings.REDIS_URL, decode_responses=True, socket_timeout=1.0)
+            except Exception:
+                self._redis = None
+
+    def check(self, key: str, limit: int, window_seconds: int = 60) -> tuple[bool, int, int]:
+        if self._redis is not None:
+            try:
+                now_ms = int(time.time() * 1000)
+                cutoff_ms = now_ms - window_seconds * 1000
+                rkey = f"rl:{key}"
+                pipe = self._redis.pipeline()
+                pipe.zremrangebyscore(rkey, 0, cutoff_ms)
+                pipe.zcard(rkey)
+                pipe.zadd(rkey, {f"{now_ms}-{time.monotonic_ns()}": now_ms})
+                pipe.expire(rkey, window_seconds)
+                _, count, _, _ = pipe.execute()
+                if count >= max(1, limit):
+                    return False, max(1, window_seconds), 0
+                return True, 0, max(0, limit - count - 1)
+            except Exception:
+                pass
+
         now = time.monotonic()
         cutoff = now - window_seconds
         with self._lock:
@@ -29,14 +54,14 @@ class SlidingWindowRateLimiter:
                 hits.popleft()
             if len(hits) >= max(1, limit):
                 retry_after = max(1, math.ceil(hits[0] + window_seconds - now))
-                return False, retry_after
+                return False, retry_after, 0
             hits.append(now)
-            # Bound memory when many distinct paths/IPs are seen.
+            remaining = max(0, limit - len(hits))
             if len(self._hits) > 10000:
                 stale = [k for k, values in self._hits.items() if not values or values[-1] <= cutoff]
                 for stale_key in stale[:2000]:
                     self._hits.pop(stale_key, None)
-            return True, 0
+            return True, 0, remaining
 
     def reset(self) -> None:
         with self._lock:
@@ -57,6 +82,12 @@ def auth_rate_limit_path(path: str) -> bool:
         f"{settings.API_PREFIX}/auth/register",
         f"{settings.API_PREFIX}/auth/forgot-password",
         f"{settings.API_PREFIX}/auth/reset-password",
+        f"{settings.API_PREFIX}/auth/phone/send-otp",
+        f"{settings.API_PREFIX}/auth/phone/verify-otp",
+        f"{settings.API_PREFIX}/auth/firebase-phone",
+        f"{settings.API_PREFIX}/auth/firebase-email",
+        f"{settings.API_PREFIX}/auth/google",
+        f"{settings.API_PREFIX}/auth/cognito/exchange",
     }
 
 
@@ -81,11 +112,14 @@ async def rate_limit_middleware(request: Request, call_next):
         # interactive browsing across many different endpoints.
         key = f"api:{peer}:{request.method}:{path}"
         limit = settings.RATE_LIMIT_PER_MINUTE
-    allowed, retry_after = limiter.check(key, limit)
+    allowed, retry_after, remaining = limiter.check(key, limit)
     if not allowed:
         return JSONResponse(
             status_code=429,
             content={"detail": f"Too many requests. Please try again in {retry_after} seconds."},
-            headers={"Retry-After": str(retry_after)},
+            headers={"Retry-After": str(retry_after), "X-RateLimit-Limit": str(limit), "X-RateLimit-Remaining": "0"},
         )
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers.setdefault("X-RateLimit-Limit", str(limit))
+    response.headers.setdefault("X-RateLimit-Remaining", str(remaining))
+    return response

@@ -8,9 +8,10 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.deps import client_ip, get_current_user, get_optional_user, require_roles
+from app.core.deps import client_ip, get_current_user, get_optional_user, require_aadhaar_verified, require_roles
 from app.core.roles import RoleName
 from app.core.services import audit, get_or_404, paginate, serialize_listing
+from app.core.storage import resolve_image_url, save_image_bytes
 from app.db.session import get_db
 from app.models import Crop, ProductImage, ProduceListing, Review, SurplusAlert, User
 from app.schemas import ImageCreate, ListingCreate, ListingUpdate, StockUpdate
@@ -171,6 +172,7 @@ def create_listing(
     user: User = Depends(require_roles("farmer", "fpo_admin")),
     db: Session = Depends(get_db),
 ):
+    require_aadhaar_verified(user)
     crop = _validate_listing_fields(payload, db)
     fp = user.farmer_profile
     listing = ProduceListing(
@@ -302,12 +304,9 @@ async def upload_image(
         raise HTTPException(status_code=400, detail="File content is not a valid JPEG, PNG or WebP image")
     if detected_type != content_type:
         raise HTTPException(status_code=400, detail="Declared image type does not match the file content")
-    upload_dir = Path(settings.UPLOAD_DIR)
-    upload_dir.mkdir(parents=True, exist_ok=True)
     # Random server-generated filenames prevent path traversal and collisions.
     filename = f"listing_{listing.id}_{secrets.token_hex(8)}{ALLOWED_IMAGE_TYPES[detected_type]}"
-    (upload_dir / filename).write_bytes(data)
-    url = f"/uploads/{filename}"
+    url = save_image_bytes(filename, data, detected_type)
     image = ProductImage(listing_id=listing.id, url=url, alt_text=listing.title, is_primary=not listing.primary_image_url)
     db.add(image)
     if not listing.primary_image_url:
@@ -316,7 +315,7 @@ async def upload_image(
     db.refresh(image)
     audit(db, user, "listing_image_uploaded", "listing", listing.id, filename, client_ip(request))
     db.commit()
-    return {"id": image.id, "url": image.url, "alt_text": image.alt_text, "is_primary": image.is_primary}
+    return {"id": image.id, "url": resolve_image_url(image.url), "alt_text": image.alt_text, "is_primary": image.is_primary}
 
 
 @router.post("/{listing_id}/images/link", status_code=201)

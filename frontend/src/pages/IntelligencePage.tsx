@@ -611,6 +611,12 @@ export default function IntelligencePage() {
                         </select>
                       </div>
                       <button type="submit" className="btn-primary" disabled={asking}>
+                        {asking && (
+                          <span
+                            className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                            aria-hidden="true"
+                          />
+                        )}
                         {asking ? t("Thinking…") : t("Ask assistant")}
                       </button>
                     </div>
@@ -638,7 +644,16 @@ export default function IntelligencePage() {
                     </div>
                   )}
 
-                  {assistant && (
+                  {asking && (
+                    <div className="mt-4 rounded-2xl border border-forest-200 bg-forest-50/50 p-4" role="status" aria-live="polite">
+                      <div className="flex items-center gap-3 text-sm font-medium text-forest-800">
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-forest-200 border-t-forest-700" aria-hidden="true" />
+                        <span>{t("Thinking…")}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {assistant && !asking && (
                     <div className="mt-4 rounded-2xl border border-forest-200 bg-forest-50/70 p-4" aria-live="polite">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="chip bg-forest-100 text-forest-800">Intent: {assistant.intent}</span>

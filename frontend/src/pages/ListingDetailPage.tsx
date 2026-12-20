@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
+import { MapPin } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
+import { photoForCrop } from "../lib/cropPhotos";
 import { formatDate, inr, num } from "../lib/format";
 import { useI18n } from "../lib/i18n";
+import { detectCurrentLocation, loadSavedLocation } from "../lib/location";
 import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import { BUYER_ROLES, SELLER_ROLES, type Listing, type PurchaseRequest } from "../types";
 import { DemoTag, ErrorBanner, GradeBadge, Spinner, StatusBadge } from "../components/ui";
@@ -21,7 +24,8 @@ export default function ListingDetailPage() {
   const [offeredPrice, setOfferedPrice] = useState("");
   const [message, setMessage] = useState("");
   const [neededBy, setNeededBy] = useState("");
-  const [deliveryLocation, setDeliveryLocation] = useState("");
+  const [deliveryLocation, setDeliveryLocation] = useState(() => loadSavedLocation()?.label ?? "");
+  const [locBusy, setLocBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [createdRequest, setCreatedRequest] = useState<PurchaseRequest | null>(null);
@@ -66,6 +70,10 @@ export default function ListingDetailPage() {
   async function submitRequest(e: FormEvent) {
     e.preventDefault();
     if (!listing) return;
+    if (!deliveryLocation.trim()) {
+      setFormError("Delivery location is compulsory before sending a purchase request. Enter your location or click Use GPS.");
+      return;
+    }
     setSubmitting(true);
     setFormError("");
     try {
@@ -106,7 +114,7 @@ export default function ListingDetailPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <Link to="/marketplace" className="text-sm font-semibold text-forest-700 hover:underline">
-        ← Back to marketplace
+        ← {t("Back to marketplace")}
       </Link>
 
       <div className="mt-5 grid gap-8 lg:grid-cols-[1.5fr_1fr]">
@@ -122,15 +130,17 @@ export default function ListingDetailPage() {
                   onError={() => setImageFailed(true)}
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-forest-200 via-forest-100 to-amber-100">
-                  <span className="font-display text-6xl text-forest-700/70">{listing.crop?.name?.slice(0, 1) ?? "H"}</span>
-                </div>
+                <img
+                  src={photoForCrop(listing.crop?.name ?? listing.title)}
+                  alt={listing.crop?.name ?? listing.title}
+                  className="h-full w-full object-cover"
+                />
               )}
               <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                 <GradeBadge grade={listing.quality_grade} />
-                {listing.is_organic === "yes" && <span className="chip bg-white/95 text-forest-800">Organic</span>}
-                {listing.is_surplus && <span className="chip bg-amber-400 text-forest-950">Surplus · rescue</span>}
-                {isPerishable && <span className="chip bg-white/90 text-rose-700">Perishable</span>}
+                {listing.is_organic === "yes" && <span className="chip bg-white/95 text-forest-800">{t("Organic")}</span>}
+                {listing.is_surplus && <span className="chip bg-amber-400 text-forest-950">{t("Surplus · rescue")}</span>}
+                {isPerishable && <span className="chip bg-white/90 text-rose-700">{t("Perishable")}</span>}
               </div>
               <div className="absolute right-4 top-4 flex gap-2">{listing.is_demo && <DemoTag />}</div>
             </div>
@@ -140,9 +150,9 @@ export default function ListingDetailPage() {
                 <div>
                   <h1 className="text-3xl text-forest-950">{listing.title}</h1>
                   <p className="mt-1 text-sm text-stone-600">
-                    {listing.crop?.name}
-                    {localName ? ` · ${localName}` : ""} · {listing.crop?.category}
-                    {listing.crop?.shelf_life_days ? ` · ~${listing.crop.shelf_life_days}-day shelf life` : ""}
+                    {listing.crop?.name ? t(listing.crop.name) : ""}
+                    {localName ? ` · ${localName}` : ""} · {listing.crop?.category ? t(listing.crop.category) : ""}
+                    {listing.crop?.shelf_life_days ? ` · ~${listing.crop.shelf_life_days}-${t("day shelf life")}` : ""}
                   </p>
                 </div>
                 <StatusBadge status={listing.availability_status} />
@@ -152,41 +162,41 @@ export default function ListingDetailPage() {
 
               <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-stone-100 pt-5 sm:grid-cols-3">
                 <div>
-                  <dt className="label">Asking price</dt>
+                  <dt className="label">{t("Asking price")}</dt>
                   <dd className="font-display text-2xl text-forest-900">
                     {inr(listing.expected_price, 2)}
-                    <span className="font-sans text-sm font-medium text-stone-500">/{listing.unit}</span>
+                    <span className="font-sans text-sm font-medium text-stone-500">/{t(listing.unit)}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt className="label">Available now</dt>
+                  <dt className="label">{t("Available now")}</dt>
                   <dd className="text-lg font-semibold text-forest-950">
-                    {num(listing.quantity_remaining)} {listing.unit}
+                    {num(listing.quantity_remaining)} {t(listing.unit)}
                   </dd>
                   <dd className="text-xs text-stone-500">
-                    of {num(listing.quantity_available)} {listing.unit} listed
-                    {listing.quantity_reserved > 0 ? ` · ${num(listing.quantity_reserved)} reserved` : ""}
+                    {t("of")} {num(listing.quantity_available)} {t(listing.unit)} {t("listed")}
+                    {listing.quantity_reserved > 0 ? ` · ${num(listing.quantity_reserved)} ${t("reserved")}` : ""}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label">Minimum order</dt>
+                  <dt className="label">{t("Minimum order")}</dt>
                   <dd className="text-lg font-semibold text-forest-950">
-                    {num(listing.min_order_quantity)} {listing.unit}
+                    {num(listing.min_order_quantity)} {t(listing.unit)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label">Harvest date</dt>
+                  <dt className="label">{t("Harvest date")}</dt>
                   <dd className="text-sm font-medium text-forest-950">{formatDate(listing.harvest_date)}</dd>
                 </div>
                 <div>
-                  <dt className="label">Pickup location</dt>
+                  <dt className="label">{t("Pickup location")}</dt>
                   <dd className="text-sm font-medium text-forest-950">
-                    {[listing.village, listing.district, listing.state].filter(Boolean).join(", ") || "Not stated"}
+                    {[listing.village, listing.district, listing.state].filter(Boolean).join(", ") || t("Not stated")}
                   </dd>
                 </div>
                 <div>
-                  <dt className="label">Quality grade</dt>
-                  <dd className="text-sm font-medium text-forest-950">Grade {listing.quality_grade}</dd>
+                  <dt className="label">{t("Quality grade")}</dt>
+                  <dd className="text-sm font-medium text-forest-950">{t("Grade")} {listing.quality_grade}</dd>
                 </div>
               </dl>
             </div>
@@ -304,12 +314,35 @@ export default function ListingDetailPage() {
                       <input id="pr-needed" type="date" className="input" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
                     </div>
                     <div>
-                      <label className="label" htmlFor="pr-delivery">
-                        Pickup / delivery location
-                      </label>
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="label !mb-0" htmlFor="pr-delivery">
+                          Pickup / delivery location *
+                        </label>
+                        <button
+                          type="button"
+                          disabled={locBusy}
+                          onClick={async () => {
+                            setLocBusy(true);
+                            setFormError("");
+                            try {
+                              const loc = await detectCurrentLocation();
+                              setDeliveryLocation(loc.label);
+                            } catch (err) {
+                              setFormError(errorMessage(err));
+                            } finally {
+                              setLocBusy(false);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-forest-700 hover:underline disabled:opacity-50"
+                        >
+                          <MapPin className="h-3.5 w-3.5" />
+                          {locBusy ? "Detecting…" : "Use GPS"}
+                        </button>
+                      </div>
                       <input
                         id="pr-delivery"
-                        className="input"
+                        required
+                        className="input mt-1.5"
                         placeholder="e.g. Koyambedu market, Chennai"
                         value={deliveryLocation}
                         onChange={(e) => setDeliveryLocation(e.target.value)}

@@ -1,10 +1,12 @@
 import { useRef, type ReactNode } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useI18n } from "../lib/i18n";
 import { Spinner } from "./ui";
 
 export default function Protected({ roles, children }: { roles?: string[]; children: ReactNode }) {
   const { user, loading } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
   // Tracks whether this guard rendered while a session was active, so an
   // explicit sign-out returns to the public home page instead of racing the
@@ -24,14 +26,13 @@ export default function Protected({ roles, children }: { roles?: string[]; child
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">Access restricted</p>
-        <h1 className="mt-2 text-3xl text-forest-950">This page is not available for your role</h1>
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-600">{t("Access restricted")}</p>
+        <h1 className="mt-2 text-3xl text-forest-950">{t("This page is not available for your role")}</h1>
         <p className="mt-3 text-sm text-stone-600">
-          You are signed in as <span className="font-semibold">{user.full_name}</span> ({user.role_label}). This workspace is
-          limited to {roles.join(", ")} accounts.
+          {t("You are signed in as")} <span className="font-semibold">{user.full_name}</span> ({t(user.role_label)}). {t("This workspace is limited to")} {roles.map((r) => t(r)).join(", ")}.
         </p>
         <Link to="/marketplace" className="btn-primary mt-6">
-          Browse the marketplace
+          {t("Browse the marketplace")}
         </Link>
       </div>
     );

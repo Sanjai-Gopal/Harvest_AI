@@ -6,6 +6,7 @@ Run from the ``backend`` directory:
 """
 from contextlib import asynccontextmanager
 from pathlib import Path
+import threading
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -31,14 +32,29 @@ async def lifespan(_: FastAPI):
             seed_database(db)
         finally:
             db.close()
+    if settings.AGMARKNET_API_KEY:
+        def _bg_sync():
+            from app.services.agmarknet import sync_batch_agmarknet_prices
+            bg_db = SessionLocal()
+            try:
+                sync_batch_agmarknet_prices(bg_db, limit_per_crop=20)
+            except Exception:
+                pass
+            finally:
+                bg_db.close()
+        threading.Thread(target=_bg_sync, daemon=True).start()
     Path(settings.UPLOAD_DIR).mkdir(parents=True, exist_ok=True)
     yield
 
 
+_expose_docs = not (settings.is_production and not settings.DEBUG)
 app = FastAPI(
     title="HarvestAI API",
     description="Post-harvest surplus rescue platform: farmers, buyers, matching and orders.",
     version="1.0.0",
+    docs_url="/docs" if _expose_docs else None,
+    redoc_url="/redoc" if _expose_docs else None,
+    openapi_url="/openapi.json" if _expose_docs else None,
     lifespan=lifespan,
 )
 

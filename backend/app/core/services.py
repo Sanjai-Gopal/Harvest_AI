@@ -5,6 +5,8 @@ from typing import Any, Optional
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.aadhaar import mask_aadhaar_last4
+from app.core.storage import resolve_image_url
 from app.db.base import utcnow
 from app.models import AuditLog, Notification, User
 
@@ -66,6 +68,9 @@ def serialize_user(user: User) -> dict:
         "role_label": user.role.label if user.role else "",
         "is_active": user.is_active,
         "is_verified": user.is_verified,
+        "aadhaar_verified": bool(user.aadhaar_verified_at),
+        "aadhaar_masked": mask_aadhaar_last4(user.aadhaar_last4 or ""),
+        "aadhaar_verified_at": user.aadhaar_verified_at.isoformat() if user.aadhaar_verified_at else None,
         "preferred_language": user.preferred_language,
         "avatar_url": user.avatar_url,
         "created_at": user.created_at.isoformat() if user.created_at else None,
@@ -152,12 +157,12 @@ def serialize_listing(
         "is_organic": listing.is_organic,
         "availability_status": listing.availability_status,
         "is_surplus": listing.is_surplus,
-        "primary_image_url": listing.primary_image_url,
+        "primary_image_url": resolve_image_url(listing.primary_image_url or ""),
         "views_count": listing.views_count,
         "created_at": listing.created_at.isoformat() if listing.created_at else None,
         "is_demo": listing.is_demo,
         "images": [
-            {"id": i.id, "url": i.url, "alt_text": i.alt_text, "is_primary": i.is_primary}
+            {"id": i.id, "url": resolve_image_url(i.url), "alt_text": i.alt_text, "is_primary": i.is_primary}
             for i in listing.images
         ],
     }

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage, qs } from "../lib/api";
 import { formatDate, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import { BUYER_ROLES, SELLER_ROLES, type Crop, type Listing, type Paginated, type SurplusAlert, type SurplusAnalytics } from "../types";
 import { DemoTag, EmptyState, ErrorBanner, Spinner, StatCard, StatusBadge } from "../components/ui";
 
@@ -16,6 +17,7 @@ function daysLabel(days: number): { text: string; className: string } {
 
 export default function SurplusPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isBuyer = !!user && (BUYER_ROLES as string[]).includes(user.role);
   const isSeller = !!user && (SELLER_ROLES as string[]).includes(user.role);
 
@@ -172,16 +174,15 @@ export default function SurplusPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">Rescue board</p>
-          <h1 className="mt-1 text-3xl text-forest-950 sm:text-4xl">Surplus produce that needs a buyer now</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">{t("Rescue board")}</p>
+          <h1 className="mt-1 text-3xl text-forest-950 sm:text-4xl">{t("Surplus produce that needs a buyer now")}</h1>
           <p className="mt-2 max-w-2xl text-sm text-stone-600">
-            Time-critical lots flagged by farmers, with urgency dates, discounted prices and pickup locations. Buyers can claim an
-            alert to notify the farmer directly.
+            {t("Time-critical lots flagged by farmers, with urgency dates, discounted prices and pickup locations. Buyers can claim an alert to notify the farmer directly.")}
           </p>
         </div>
         {isSeller && (
           <button type="button" className="btn-amber w-fit" onClick={() => setShowForm((v) => !v)}>
-            {showForm ? "Close form" : "+ Post surplus alert"}
+            {showForm ? t("Close form") : t("+ Post surplus alert")}
           </button>
         )}
       </div>
@@ -189,10 +190,10 @@ export default function SurplusPage() {
       {/* Summary */}
       {summary && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Active alerts" value={summary.active_alerts} hint={`${summary.claimed_alerts} claimed so far`} />
-          <StatCard label="Produce at risk" value={`${num(summary.kg_at_risk)} kg`} hint="Total quantity on active alerts" />
-          <StatCard label="Value at risk" value={inr(summary.value_at_risk)} hint={`vs ${inr(summary.full_value)} at original prices`} />
-          <StatCard label="High-risk listings" value={summary.high_risk_listings} hint="Harvest age ≥ 60% of shelf life" />
+          <StatCard label={t("Active alerts")} value={summary.active_alerts} hint={`${summary.claimed_alerts} ${t("claimed so far")}`} />
+          <StatCard label={t("Produce at risk")} value={`${num(summary.kg_at_risk)} ${t("kg")}`} hint={t("Total quantity on active alerts")} />
+          <StatCard label={t("Value at risk")} value={inr(summary.value_at_risk)} hint={`${t("vs")} ${inr(summary.full_value)} ${t("at original prices")}`} />
+          <StatCard label={t("High-risk listings")} value={summary.high_risk_listings} hint={t("Harvest age ≥ 60% of shelf life")} />
         </div>
       )}
 

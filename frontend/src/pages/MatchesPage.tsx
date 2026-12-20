@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { EmptyState, ErrorBanner, GradeBadge, PageHeader, Spinner } from "../components/ui";
 import { api, errorMessage } from "../lib/api";
 import { FACTOR_HINTS, FACTOR_LABELS, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import type { Listing, MatchResponse, MatchRecommendation } from "../types";
 
 function scoreTone(score: number): string {
@@ -39,6 +40,7 @@ function FactorBreakdown({ rec, weights }: { rec: MatchRecommendation; weights: 
 
 export default function MatchesPage() {
   const { id } = useParams();
+  const { t } = useI18n();
   const [listing, setListing] = useState<Listing | null>(null);
   const [matches, setMatches] = useState<MatchResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,17 +109,17 @@ export default function MatchesPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <Link to="/farmer" className="text-sm font-semibold text-forest-700 hover:underline">
-        ← Back to farmer dashboard
+        ← {t("Back to farmer dashboard")}
       </Link>
 
       <div className="mt-4">
         <PageHeader
-          eyebrow="Explainable buyer matching"
-          title="Ranked buyers for this lot"
+          eyebrow={t("Explainable buyer matching")}
+          title={t("Ranked buyers for this lot")}
           subtitle={matches.method}
           actions={
             <button type="button" className="btn-primary" onClick={() => void saveMatches()} disabled={persisting}>
-              {persisting ? "Saving snapshot…" : "Save ranking snapshot"}
+              {persisting ? t("Saving snapshot…") : t("Save ranking snapshot")}
             </button>
           }
         />
@@ -127,39 +129,39 @@ export default function MatchesPage() {
       <div className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Listing #{listing.id}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t("Listing")} #{listing.id}</p>
             <h2 className="mt-1 text-xl text-forest-950">{listing.title}</h2>
             <p className="mt-1 text-sm text-stone-600">
-              {listing.crop?.name} · {num(listing.quantity_remaining)} {listing.unit} remaining ·{" "}
-              {inr(listing.expected_price, 2)}/{listing.unit} · {[listing.village, listing.district].filter(Boolean).join(", ")}
+              {listing.crop?.name ? t(listing.crop.name) : ""} · {num(listing.quantity_remaining)} {t(listing.unit)} {t("remaining")} ·{" "}
+              {inr(listing.expected_price, 2)}/{t(listing.unit)} · {[listing.village, listing.district].filter(Boolean).join(", ")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <GradeBadge grade={listing.quality_grade} />
             <span className="chip bg-forest-100 text-forest-800">
-              {matches.eligible_count} eligible · {matches.ineligible_count} excluded
+              {matches.eligible_count} {t("eligible")} · {matches.ineligible_count} {t("excluded")}
             </span>
             <Link to={`/marketplace/${listing.id}`} className="btn-secondary !px-3 !py-1.5 text-xs">
-              View public listing
+              {t("View public listing")}
             </Link>
           </div>
         </div>
 
         <div className="mt-5 grid gap-3 border-t border-stone-100 pt-4 sm:grid-cols-3">
           <div>
-            <p className="label">Scoring scale</p>
+            <p className="label">{t("Scoring scale")}</p>
             <p className="text-sm text-stone-700">{matches.scale}</p>
           </div>
           <div>
-            <p className="label">Candidates considered</p>
+            <p className="label">{t("Candidates considered")}</p>
             <p className="text-sm text-stone-700">
-              {matches.candidates_considered} buyer accounts evaluated · {matches.eligible_count} eligible after hard filters
+              {matches.candidates_considered} {t("buyer accounts evaluated")} · {matches.eligible_count} {t("eligible after hard filters")}
             </p>
           </div>
           <div>
-            <p className="label">Generated</p>
+            <p className="label">{t("Generated")}</p>
             <p className="text-sm text-stone-700">{formatDateTime(matches.generated_at)}</p>
-            <p className="mt-1 text-xs text-stone-500">Deterministic: no randomness, ties break by distance then buyer ID.</p>
+            <p className="mt-1 text-xs text-stone-500">{t("Deterministic: no randomness, ties break by distance then buyer ID.")}</p>
           </div>
         </div>
 

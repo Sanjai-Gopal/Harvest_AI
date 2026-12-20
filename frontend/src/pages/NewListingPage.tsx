@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ErrorBanner, PageHeader, Spinner } from "../components/ui";
+import { MapPin } from "lucide-react";
+import { AadhaarGateBanner, ErrorBanner, PageHeader, Spinner } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { inr } from "../lib/format";
+import { useI18n } from "../lib/i18n";
+import { detectCurrentLocation, loadSavedLocation } from "../lib/location";
 import type { Crop, Listing } from "../types";
 
 function todayIso(): string {
@@ -14,6 +17,7 @@ function todayIso(): string {
 
 export default function NewListingPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const today = useMemo(() => todayIso(), []);
   const profile = user?.farmer_profile ?? null;
@@ -31,9 +35,14 @@ export default function NewListingPage() {
   const [harvestDate, setHarvestDate] = useState(today);
   const [price, setPrice] = useState("");
   const [minOrder, setMinOrder] = useState("10");
-  const [village, setVillage] = useState(profile?.village ?? "");
-  const [district, setDistrict] = useState(profile?.district ?? "");
-  const [stateName, setStateName] = useState(profile?.state ?? "Tamil Nadu");
+  const savedLoc = useMemo(() => loadSavedLocation(), []);
+  const [village, setVillage] = useState(profile?.village || savedLoc?.village || "");
+  const [district, setDistrict] = useState(profile?.district || savedLoc?.district || "");
+  const [stateName, setStateName] = useState(profile?.state || savedLoc?.state || "Tamil Nadu");
+  const [latitude, setLatitude] = useState<number | null>(savedLoc?.latitude ?? null);
+  const [longitude, setLongitude] = useState<number | null>(savedLoc?.longitude ?? null);
+  const [locBusy, setLocBusy] = useState(false);
+  const [locError, setLocError] = useState("");
   const [organic, setOrganic] = useState("no");
   const [surplus, setSurplus] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
@@ -105,6 +114,10 @@ export default function NewListingPage() {
       setError("Harvest date cannot be in the future.");
       return;
     }
+    if (!district.trim()) {
+      setError("Pickup district/location is compulsory before publishing a listing. Enter your district or click Use GPS location.");
+      return;
+    }
 
     setBusy(true);
     try {
@@ -123,6 +136,8 @@ export default function NewListingPage() {
           village: village.trim(),
           district: district.trim(),
           state: stateName.trim(),
+          latitude,
+          longitude,
           is_organic: organic,
           is_surplus: surplus,
           primary_image_url: imageUrl.trim(),
@@ -142,14 +157,15 @@ export default function NewListingPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
       <Link to="/farmer" className="text-sm font-semibold text-forest-700 hover:underline">
-        ← Back to farmer dashboard
+        ← {t("Back to farmer dashboard")}
       </Link>
 
       <div className="mt-4">
+        {user && !user.aadhaar_verified && <AadhaarGateBanner />}
         <PageHeader
-          eyebrow="New listing"
-          title="List a produce lot"
-          subtitle="Record what you have, how much, its quality, where it is and what you are asking. Buyers can then discover it and send purchase requests."
+          eyebrow={t("New listing")}
+          title={t("List a produce lot")}
+          subtitle={t("Record what you have, how much, its quality, where it is and what you are asking. Buyers can then discover it and send purchase requests.")}
         />
       </div>
 
@@ -160,18 +176,18 @@ export default function NewListingPage() {
       ) : (
         <form onSubmit={submit} className="card space-y-6 p-6 sm:p-8" noValidate>
           <fieldset className="grid gap-4 sm:grid-cols-2">
-            <legend className="mb-1 text-sm font-bold text-forest-900">Produce details</legend>
+            <legend className="mb-1 text-sm font-bold text-forest-900">{t("Produce details")}</legend>
             <div>
               <label className="label" htmlFor="listing-crop">
-                Crop
+                {t("Crop")}
               </label>
               <select id="listing-crop" className="input" required value={cropId} onChange={(e) => handleCropChange(e.target.value)}>
                 <option value="" disabled>
-                  Select a crop
+                  {t("Select a crop")}
                 </option>
                 {crops.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name} ({c.category}){c.local_names?.ta ? ` — ${c.local_names.ta}` : ""}
+                    {t(c.name)} ({t(c.category)}){c.local_names?.ta ? ` — ${c.local_names.ta}` : ""}
                   </option>
                 ))}
               </select>
@@ -310,7 +326,39 @@ export default function NewListingPage() {
           </fieldset>
 
           <fieldset className="grid gap-4 border-t border-stone-100 pt-6 sm:grid-cols-3">
-            <legend className="mb-1 text-sm font-bold text-forest-900">Pickup location</legend>
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
+              <legend className="text-sm font-bold text-forest-900">Pickup location (required)</legend>
+              <button
+                type="button"
+                disabled={locBusy}
+                onClick={async () => {
+                  setLocBusy(true);
+                  setLocError("");
+                  try {
+                    const loc = await detectCurrentLocation();
+                    if (loc.village) setVillage(loc.village);
+                    if (loc.district) setDistrict(loc.district);
+                    if (loc.state) setStateName(loc.state);
+                    setLatitude(loc.latitude);
+                    setLongitude(loc.longitude);
+                  } catch (err) {
+                    setLocError(errorMessage(err));
+                  } finally {
+                    setLocBusy(false);
+                  }
+                }}
+                className="btn-secondary !px-3 !py-1.5 text-xs"
+              >
+                <MapPin className="h-3.5 w-3.5 text-forest-700" />
+                {locBusy ? "Detecting GPS…" : "Use GPS location"}
+              </button>
+            </div>
+            {locError && <p className="text-xs text-red-600 sm:col-span-3">{locError}</p>}
+            {latitude !== null && longitude !== null && (
+              <p className="text-xs text-forest-700 sm:col-span-3">
+                GPS coordinates locked: {latitude}, {longitude}
+              </p>
+            )}
             <div>
               <label className="label" htmlFor="listing-village">
                 Village / town
@@ -325,11 +373,12 @@ export default function NewListingPage() {
             </div>
             <div>
               <label className="label" htmlFor="listing-district">
-                District
+                District *
               </label>
               <input
                 id="listing-district"
                 className="input"
+                required
                 placeholder="e.g. Thanjavur"
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
@@ -378,7 +427,7 @@ export default function NewListingPage() {
 
           <div className="flex flex-col-reverse gap-3 border-t border-stone-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-stone-500">
-              Your listing is saved to the database as a live record (not demo data) and appears immediately on the marketplace.
+              Your listing is saved to the database and appears immediately on the marketplace.
             </p>
             <div className="flex flex-wrap gap-2">
               <Link to="/farmer" className="btn-secondary">

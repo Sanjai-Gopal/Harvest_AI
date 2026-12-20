@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.core.deps import client_ip, get_current_user, get_optional_user
+from app.core.deps import client_ip, get_current_user, get_optional_user, require_aadhaar_verified
 from app.core.geo import haversine_km
 from app.core.roles import BUYER_ROLES, RoleName, as_values
 from app.core.services import audit, get_or_404, notify, utcnow
@@ -266,6 +266,7 @@ def create_alert(
 ):
     if user.role_name not in {RoleName.FARMER.value, RoleName.FPO_ADMIN.value}:
         raise HTTPException(status_code=403, detail="Only farmer accounts can create surplus alerts")
+    require_aadhaar_verified(user)
     crop = get_or_404(db, Crop, payload.crop_id, "Crop")
     if payload.urgency_date < date.today():
         raise HTTPException(status_code=400, detail="Urgency date cannot be in the past")
@@ -365,6 +366,7 @@ def claim_alert(
 ):
     if user.role_name not in as_values(BUYER_ROLES):
         raise HTTPException(status_code=403, detail="Only buyer accounts can claim surplus produce")
+    require_aadhaar_verified(user)
     alert = get_or_404(db, SurplusAlert, alert_id, "Surplus alert")
     _expire_overdue(db)
     db.refresh(alert)

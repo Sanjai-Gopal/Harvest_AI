@@ -1,9 +1,14 @@
 """Authentication and registration endpoints."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import re
+import secrets
+from typing import Optional
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
+from app.core.aadhaar import aadhaar_hmac, validate_aadhaar_format
 from app.core.config import settings
 from app.core.deps import client_ip, get_current_user
 from app.core.roles import ROLE_LABELS, RoleName, as_values
@@ -29,8 +34,14 @@ from app.models import (
 )
 from app.schemas import (
     ChangePasswordRequest,
+    CognitoExchangeRequest,
+    FirebaseEmailAuthRequest,
+    FirebasePhoneAuthRequest,
     ForgotPasswordRequest,
+    GoogleAuthRequest,
     LoginRequest,
+    PhoneOtpSendRequest,
+    PhoneOtpVerifyRequest,
     RegisterRequest,
     ResetPasswordRequest,
     UserUpdateRequest,
@@ -175,7 +186,11 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
 
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == payload.email.strip().lower()).first()
+    ident = payload.email.strip()
+    if "@" in ident:
+        user = db.query(User).filter(User.email == ident.lower()).first()
+    else:
+        user = db.query(User).filter(User.phone == ident).first()
     if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     if not user.is_active:
@@ -298,3 +313,602 @@ def demo_accounts():
     ]:
         accounts.append({"role": role, "role_label": ROLE_LABELS[RoleName(role)], "email": email, "password": DEMO_PASSWORD})
     return {"accounts": accounts, "note": "Demo data for evaluation only. Do not use these credentials in production."}
+
+
+_PHONE_OTP_STORE: dict[str, dict] = {}
+
+
+def _normalize_phone(phone: str) -> str:
+    cleaned = re.sub(r"[^\d+]", "", phone.strip())
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="Valid phone number is required.")
+    return cleaned
+
+
+def _provision_minimal_profile(db: Session, user: User, role_name: str) -> None:
+    if role_name in {RoleName.FARMER.value, RoleName.FPO_ADMIN.value}:
+        db.add(FarmerProfile(user_id=user.id, farm_name=f"{user.full_name} Farm", verification_status="unverified"))
+    elif role_name in {RoleName.BUYER.value, RoleName.WHOLESALER.value, RoleName.RETAILER.value, RoleName.PROCESSOR.value}:
+        db.add(BuyerProfile(user_id=user.id, business_name=user.full_name, buyer_type=role_name, verification_status="unverified"))
+    elif role_name == RoleName.STORAGE_PROVIDER.value:
+        db.add(StorageProviderProfile(user_id=user.id, company_name=user.full_name, is_active=True, is_verified=False))
+    elif role_name == RoleName.TRANSPORT_PROVIDER.value:
+        db.add(TransportProvider(user_id=user.id, company_name=user.full_name, base_rate_per_km=18.0, min_charge=500.0, is_active=True, is_verified=False))
+
+
+def _twilio_auth() -> tuple[str, str]:
+    return (settings.TWILIO_API_KEY_SID or settings.TWILIO_ACCOUNT_SID, settings.TWILIO_AUTH_TOKEN)
+
+
+def _send_sms_via_provider(phone: str, otp: str) -> Optional[str]:
+    """Send SMS OTP via configured provider (Twilio Verify/SMS, Fast2SMS, or MSG91). Returns provider name or None."""
+    if settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN:
+        if settings.TWILIO_VERIFY_SERVICE_SID:
+            resp = httpx.post(
+                f"https://verify.twilio.com/v2/Services/{settings.TWILIO_VERIFY_SERVICE_SID}/Verifications",
+                auth=_twilio_auth(),
+                data={"To": phone, "Channel": "sms"},
+                timeout=10.0,
+            )
+            resp.raise_for_status()
+            return "twilio_verify"
+        if settings.TWILIO_FROM_NUMBER:
+            resp = httpx.post(
+                f"https://api.twilio.com/2010-04-01/Accounts/{settings.TWILIO_ACCOUNT_SID}/Messages.json",
+                auth=_twilio_auth(),
+                data={
+                    "To": phone,
+                    "From": settings.TWILIO_FROM_NUMBER,
+                    "Body": f"Your HarvestAI verification code is {otp}. Valid for 10 minutes.",
+                },
+                timeout=10.0,
+            )
+            resp.raise_for_status()
+            return "twilio_sms"
+
+    if settings.FAST2SMS_API_KEY:
+        digits = re.sub(r"\D", "", phone)[-10:]
+        resp = httpx.post(
+            "https://www.fast2sms.com/dev/bulkV2",
+            headers={"authorization": settings.FAST2SMS_API_KEY},
+            json={"variables_values": otp, "route": "otp", "numbers": digits},
+            timeout=10.0,
+        )
+        resp.raise_for_status()
+        return "fast2sms"
+
+    if settings.MSG91_AUTH_KEY and settings.MSG91_TEMPLATE_ID:
+        digits = re.sub(r"\D", "", phone)
+        resp = httpx.post(
+            "https://control.msg91.com/api/v5/otp",
+            headers={"authkey": settings.MSG91_AUTH_KEY, "Content-Type": "application/json"},
+            json={"template_id": settings.MSG91_TEMPLATE_ID, "mobile": digits, "otp": otp},
+            timeout=10.0,
+        )
+        resp.raise_for_status()
+        return "msg91"
+
+    if settings.AWS_SNS_SMS_ENABLED and (settings.S3_ACCESS_KEY_ID or settings.S3_ACCESS_KEY):
+        import boto3
+
+        ak = settings.S3_ACCESS_KEY_ID or settings.S3_ACCESS_KEY
+        sk = settings.S3_SECRET_ACCESS_KEY or settings.S3_SECRET_KEY
+        sns = boto3.client("sns", region_name=settings.COGNITO_REGION, aws_access_key_id=ak, aws_secret_access_key=sk)
+        sns.publish(
+            PhoneNumber=phone,
+            Message=f"Your HarvestAI verification code is {otp}. Valid for 10 minutes.",
+            MessageAttributes={"AWS.SNS.SMS.SMSType": {"DataType": "String", "StringValue": "Transactional"}},
+        )
+        return "aws_sns"
+
+    return None
+
+
+@router.get("/providers")
+def auth_providers():
+    sms_provider = (
+        "twilio"
+        if (settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN)
+        else "fast2sms"
+        if settings.FAST2SMS_API_KEY
+        else "msg91"
+        if (settings.MSG91_AUTH_KEY and settings.MSG91_TEMPLATE_ID)
+        else "aws_sns"
+        if settings.AWS_SNS_SMS_ENABLED
+        else "dev_local"
+    )
+    firebase_enabled = bool(settings.FIREBASE_WEB_API_KEY and settings.FIREBASE_AUTH_DOMAIN and settings.FIREBASE_PROJECT_ID and settings.FIREBASE_APP_ID)
+    return {
+        "google_enabled": bool(settings.GOOGLE_CLIENT_ID),
+        "google_client_id": settings.GOOGLE_CLIENT_ID or None,
+        "cognito_enabled": bool(settings.COGNITO_DOMAIN and settings.COGNITO_CLIENT_ID),
+        "cognito_domain": settings.COGNITO_DOMAIN or None,
+        "cognito_client_id": settings.COGNITO_CLIENT_ID or None,
+        "firebase_enabled": firebase_enabled,
+        "firebase_config": {
+            "apiKey": settings.FIREBASE_WEB_API_KEY,
+            "authDomain": settings.FIREBASE_AUTH_DOMAIN,
+            "projectId": settings.FIREBASE_PROJECT_ID,
+            "appId": settings.FIREBASE_APP_ID,
+        }
+        if firebase_enabled
+        else None,
+        "phone_otp_enabled": True,
+        "sms_provider": sms_provider if sms_provider != "dev_local" else ("firebase" if firebase_enabled else "dev_local"),
+    }
+
+
+@router.post("/phone/send-otp")
+def send_phone_otp(payload: PhoneOtpSendRequest):
+    phone = _normalize_phone(payload.phone)
+    otp = f"{secrets.randbelow(900000) + 100000}"
+
+    try:
+        provider = _send_sms_via_provider(phone, otp)
+    except httpx.HTTPStatusError as exc:
+        msg = f"SMS delivery failed ({exc.response.status_code})"
+        try:
+            msg = exc.response.json().get("message") or msg
+        except Exception:
+            pass
+        raise HTTPException(status_code=502, detail=msg)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"SMS delivery failed ({type(exc).__name__}). Please try again.")
+
+    if not provider and (settings.is_production or not settings.DEBUG):
+        raise HTTPException(
+            status_code=503,
+            detail="Real SMS OTP provider is not configured. Set TWILIO_*, FAST2SMS_API_KEY, or MSG91_* in .env.",
+        )
+
+    _PHONE_OTP_STORE[phone] = {
+        "otp": otp,
+        "provider": provider or "dev_local",
+        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=10),
+    }
+    resp: dict = {
+        "phone": phone,
+        "provider": provider or "dev_local",
+        "message": f"OTP sent via {provider} to {phone}." if provider else f"OTP generated for {phone} (dev mode). Valid for 10 minutes.",
+        "expires_in_seconds": 600,
+    }
+    if not provider and settings.DEBUG and not settings.is_production:
+        resp["dev_otp"] = otp
+    return resp
+
+
+@router.post("/phone/verify-otp")
+def verify_phone_otp(payload: PhoneOtpVerifyRequest, request: Request, db: Session = Depends(get_db)):
+    phone = _normalize_phone(payload.phone)
+    entry = _PHONE_OTP_STORE.get(phone)
+    if not entry or datetime.now(timezone.utc) > entry["expires_at"]:
+        raise HTTPException(status_code=400, detail="OTP expired or not requested. Please request a new OTP.")
+
+    if entry.get("provider") == "twilio_verify":
+        resp = httpx.post(
+            f"https://verify.twilio.com/v2/Services/{settings.TWILIO_VERIFY_SERVICE_SID}/VerificationCheck",
+            auth=_twilio_auth(),
+            data={"To": phone, "Code": payload.otp.strip()},
+            timeout=10.0,
+        )
+        if resp.status_code != 200 or resp.json().get("status") != "approved":
+            raise HTTPException(status_code=400, detail="Invalid OTP code.")
+    elif payload.otp.strip() != entry["otp"]:
+        raise HTTPException(status_code=400, detail="Invalid OTP code.")
+
+    _PHONE_OTP_STORE.pop(phone, None)
+
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
+
+    user = db.query(User).filter(User.phone == phone).first()
+    if not user:
+        role = db.query(Role).filter(Role.name == requested_role).first()
+        if not role:
+            raise HTTPException(status_code=400, detail="Invalid role")
+        digits = re.sub(r"\D", "", phone)
+        user = User(
+            email=f"phone_{digits}@harvestai.local",
+            phone=phone,
+            full_name=(payload.full_name or "").strip() or f"User {digits[-4:]}",
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            role_id=role.id,
+            is_active=True,
+            is_verified=False,
+            preferred_language=payload.preferred_language,
+        )
+        db.add(user)
+        db.flush()
+        _provision_minimal_profile(db, user, requested_role)
+        db.commit()
+        db.refresh(user)
+        audit(db, user, "user_registered_phone_otp", "user", user.id, f"Role: {requested_role}", client_ip(request))
+        db.commit()
+    else:
+        if user.role_name != requested_role:
+            raise HTTPException(
+                status_code=409,
+                detail=f"This phone number is already registered as '{user.role_name}'. One account cannot hold multiple roles.",
+            )
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="This account has been deactivated.")
+        user.last_login_at = utcnow()
+        db.commit()
+        db.refresh(user)
+
+    return _token_response(user)
+
+
+
+@router.post("/cognito/exchange")
+def cognito_exchange(payload: CognitoExchangeRequest, request: Request, db: Session = Depends(get_db)):
+    if not settings.COGNITO_DOMAIN or not settings.COGNITO_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="AWS Cognito is not configured on this server.")
+    domain = settings.COGNITO_DOMAIN.rstrip("/")
+    token_data = {
+        "grant_type": "authorization_code",
+        "client_id": settings.COGNITO_CLIENT_ID,
+        "code": payload.code.strip(),
+        "redirect_uri": payload.redirect_uri.strip(),
+    }
+    if settings.COGNITO_CLIENT_SECRET:
+        token_data["client_secret"] = settings.COGNITO_CLIENT_SECRET
+
+    try:
+        tok_resp = httpx.post(
+            f"{domain}/oauth2/token",
+            data=token_data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            timeout=10.0,
+        )
+        if tok_resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="Cognito authorization code exchange failed.")
+        tokens = tok_resp.json()
+        access_token = tokens.get("access_token")
+        if not access_token:
+            raise HTTPException(status_code=401, detail="Cognito access token missing.")
+        ui_resp = httpx.get(
+            f"{domain}/oauth2/userInfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=10.0,
+        )
+        if ui_resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="Could not retrieve Cognito user info.")
+        info = ui_resp.json()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not reach AWS Cognito.")
+
+    email = (info.get("email") or "").strip().lower()
+    phone = _normalize_phone(info["phone_number"]) if info.get("phone_number") else ""
+    if not email and not phone:
+        raise HTTPException(status_code=400, detail="Cognito profile has neither email nor phone_number.")
+
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
+
+    user = None
+    if email:
+        user = db.query(User).filter(User.email == email).first()
+    if not user and phone:
+        user = db.query(User).filter(User.phone == phone).first()
+
+    if not user:
+        role = db.query(Role).filter(Role.name == requested_role).first()
+        if not role:
+            raise HTTPException(status_code=400, detail="Invalid role")
+        digits = re.sub(r"\D", "", phone) or secrets.token_hex(4)
+        user = User(
+            email=email or f"cognito_{digits}@harvestai.local",
+            phone=phone,
+            full_name=(info.get("name") or info.get("username") or email.split("@")[0] or f"User {digits[-4:]}").strip(),
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            role_id=role.id,
+            is_active=True,
+            is_verified=bool(info.get("email_verified") in {"true", True} or info.get("phone_number_verified") in {"true", True}),
+            preferred_language=payload.preferred_language,
+        )
+        db.add(user)
+        db.flush()
+        _provision_minimal_profile(db, user, requested_role)
+        db.commit()
+        db.refresh(user)
+        audit(db, user, "user_registered_cognito", "user", user.id, f"Role: {requested_role}", client_ip(request))
+        db.commit()
+    else:
+        if user.role_name != requested_role:
+            raise HTTPException(
+                status_code=409,
+                detail=f"This Cognito account is already registered as '{user.role_name}'. One account cannot hold multiple roles.",
+            )
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="This account has been deactivated.")
+        user.last_login_at = utcnow()
+        db.commit()
+        db.refresh(user)
+
+    return _token_response(user)
+
+
+@router.post("/firebase-phone")
+def firebase_phone_sign_in(payload: FirebasePhoneAuthRequest, request: Request, db: Session = Depends(get_db)):
+    if not settings.FIREBASE_WEB_API_KEY:
+        raise HTTPException(status_code=503, detail="Firebase Phone Authentication is not configured on this server.")
+    try:
+        resp = httpx.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={settings.FIREBASE_WEB_API_KEY}",
+            json={"idToken": payload.id_token},
+            timeout=10.0,
+        )
+        if resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="Invalid or expired Firebase ID token.")
+        users = resp.json().get("users") or []
+        if not users:
+            raise HTTPException(status_code=401, detail="Firebase user not found.")
+        fb_user = users[0]
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not verify Firebase token.")
+
+    raw_phone = fb_user.get("phoneNumber")
+    if not raw_phone:
+        raise HTTPException(status_code=400, detail="Firebase account does not contain a verified phone number.")
+    phone = _normalize_phone(raw_phone)
+
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
+
+    user = db.query(User).filter(User.phone == phone).first()
+    if not user:
+        role = db.query(Role).filter(Role.name == requested_role).first()
+        if not role:
+            raise HTTPException(status_code=400, detail="Invalid role")
+        digits = re.sub(r"\D", "", phone)
+        user = User(
+            email=f"phone_{digits}@harvestai.local",
+            phone=phone,
+            full_name=(payload.full_name or "").strip() or f"User {digits[-4:]}",
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            role_id=role.id,
+            is_active=True,
+            is_verified=True,
+            preferred_language=payload.preferred_language,
+        )
+        db.add(user)
+        db.flush()
+        _provision_minimal_profile(db, user, requested_role)
+        db.commit()
+        db.refresh(user)
+        audit(db, user, "user_registered_firebase_phone", "user", user.id, f"Role: {requested_role}", client_ip(request))
+        db.commit()
+    else:
+        if user.role_name != requested_role:
+            raise HTTPException(
+                status_code=409,
+                detail=f"This phone number is already registered as '{user.role_name}'. One account cannot hold multiple roles.",
+            )
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="This account has been deactivated.")
+        user.is_verified = True
+        user.last_login_at = utcnow()
+        db.commit()
+        db.refresh(user)
+
+    return _token_response(user)
+
+
+@router.post("/firebase-email")
+def firebase_email_sign_in(payload: FirebaseEmailAuthRequest, request: Request, db: Session = Depends(get_db)):
+    if not settings.FIREBASE_WEB_API_KEY:
+        raise HTTPException(status_code=503, detail="Firebase Email Authentication is not configured on this server.")
+    try:
+        resp = httpx.post(
+            f"https://identitytoolkit.googleapis.com/v1/accounts:lookup?key={settings.FIREBASE_WEB_API_KEY}",
+            json={"idToken": payload.id_token},
+            timeout=10.0,
+        )
+        if resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="Invalid or expired Firebase ID token.")
+        users = resp.json().get("users") or []
+        if not users:
+            raise HTTPException(status_code=401, detail="Firebase user not found.")
+        fb_user = users[0]
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not verify Firebase token.")
+
+    email = (fb_user.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=400, detail="Firebase account does not contain an email address.")
+
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else "farmer"
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        if not payload.allow_signup:
+            raise HTTPException(
+                status_code=404,
+                detail="No HarvestAI account found for this email. Please create an account and choose your role first.",
+            )
+        if explicit_role and explicit_role not in SELF_REGISTER_ROLES:
+            raise HTTPException(status_code=400, detail="Invalid role")
+        role = db.query(Role).filter(Role.name == requested_role).first()
+        if not role:
+            raise HTTPException(status_code=400, detail="Invalid role")
+        user = User(
+            email=email,
+            phone="",
+            full_name=(payload.full_name or fb_user.get("displayName") or email.split("@")[0]).strip(),
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            role_id=role.id,
+            is_active=True,
+            is_verified=bool(fb_user.get("emailVerified")),
+            preferred_language=payload.preferred_language,
+        )
+        db.add(user)
+        db.flush()
+        _provision_minimal_profile(db, user, requested_role)
+        db.commit()
+        db.refresh(user)
+        audit(db, user, "user_registered_firebase_email", "user", user.id, f"Role: {requested_role}", client_ip(request))
+        db.commit()
+    else:
+        if explicit_role and user.role_name != requested_role:
+            raise HTTPException(
+                status_code=409,
+                detail=f"This email is already registered as '{user.role_name}'. One account cannot hold multiple roles.",
+            )
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="This account has been deactivated.")
+        if fb_user.get("emailVerified"):
+            user.is_verified = True
+        user.last_login_at = utcnow()
+        db.commit()
+        db.refresh(user)
+
+    return _token_response(user)
+
+
+@router.post("/google")
+def google_sign_in(payload: GoogleAuthRequest, request: Request, db: Session = Depends(get_db)):
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Google Sign-In is not configured on this server.")
+    try:
+        resp = httpx.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params={"id_token": payload.id_token},
+            timeout=10.0,
+        )
+        if resp.status_code != 200:
+            raise HTTPException(status_code=401, detail="Invalid Google ID token.")
+        info = resp.json()
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not verify Google token.")
+
+    if info.get("aud") != settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(status_code=401, detail="Google token audience mismatch.")
+    email = (info.get("email") or "").strip().lower()
+    if not email or info.get("email_verified") not in {"true", True}:
+        raise HTTPException(status_code=401, detail="Google account email is not verified.")
+
+    explicit_role = (payload.role or "").strip().lower()
+    requested_role = explicit_role if explicit_role in SELF_REGISTER_ROLES else ""
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        if not payload.allow_signup:
+            raise HTTPException(
+                status_code=404,
+                detail="No HarvestAI account found for this Google email. Please create an account and choose your role first.",
+            )
+        if not requested_role:
+            raise HTTPException(status_code=400, detail="Please select an account role before signing up.")
+        role = db.query(Role).filter(Role.name == requested_role).first()
+        if not role:
+            raise HTTPException(status_code=400, detail="Invalid role")
+        user = User(
+            email=email,
+            phone="",
+            full_name=(info.get("name") or email.split("@")[0]).strip(),
+            password_hash=hash_password(secrets.token_urlsafe(24)),
+            role_id=role.id,
+            is_active=True,
+            is_verified=False,
+            preferred_language=payload.preferred_language,
+        )
+        db.add(user)
+        db.flush()
+        _provision_minimal_profile(db, user, requested_role)
+        db.commit()
+        db.refresh(user)
+        audit(db, user, "user_registered_google", "user", user.id, f"Role: {requested_role}", client_ip(request))
+        db.commit()
+    else:
+        if explicit_role and user.role_name != requested_role:
+            raise HTTPException(
+                status_code=409,
+                detail=f"This Google account is already registered as '{user.role_name}'. One account cannot hold multiple roles.",
+            )
+        if not user.is_active:
+            raise HTTPException(status_code=403, detail="This account has been deactivated.")
+        user.last_login_at = utcnow()
+        db.commit()
+        db.refresh(user)
+
+    return _token_response(user)
+
+
+
+@router.post("/verify-aadhaar")
+def verify_aadhaar(
+    request: Request,
+    payload: dict,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Verify user's 12-digit Aadhaar using Verhoeff checksum + keyed HMAC duplicate guard."""
+    consent = bool(payload.get("consent"))
+    if not consent:
+        raise HTTPException(
+            status_code=400,
+            detail="Explicit consent is required for privacy-preserving Aadhaar verification.",
+        )
+    ok, result = validate_aadhaar_format(str(payload.get("aadhaar_number") or ""))
+    if not ok:
+        raise HTTPException(status_code=400, detail=result)
+
+    digits = result
+    digest = aadhaar_hmac(digits)
+    if current_user.aadhaar_hash == digest and current_user.aadhaar_verified_at:
+        return {
+            "message": "Aadhaar is already verified for this account.",
+            "user": serialize_user(current_user),
+        }
+
+    existing = (
+        db.query(User)
+        .filter(User.aadhaar_hash == digest, User.id != current_user.id)
+        .first()
+    )
+    if existing:
+        audit(
+            db,
+            current_user,
+            "aadhaar_duplicate_blocked",
+            "user",
+            current_user.id,
+            "Blocked duplicate Aadhaar verification attempt",
+            client_ip(request),
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=409,
+            detail="This Aadhaar number is already linked to another HarvestAI account. Duplicate accounts are not permitted.",
+        )
+
+    current_user.aadhaar_hash = digest
+    current_user.aadhaar_last4 = digits[-4:]
+    current_user.aadhaar_verified_at = utcnow()
+    current_user.is_verified = True
+    db.flush()
+    audit(
+        db,
+        current_user,
+        "aadhaar_verified",
+        "user",
+        current_user.id,
+        f"Verified Aadhaar ending in {digits[-4:]}",
+        client_ip(request),
+    )
+    db.commit()
+    db.refresh(current_user)
+    return {
+        "message": f"Aadhaar XXXX XXXX {digits[-4:]} verified successfully.",
+        "user": serialize_user(current_user),
+    }

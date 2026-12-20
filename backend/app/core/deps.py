@@ -71,6 +71,16 @@ def require_any_of(roles: Iterable[RoleName | str]):
     return require_roles(*list(roles))
 
 
+def require_aadhaar_verified(user: User) -> User:
+    """Enforce Aadhaar KYC verification before buying, selling, or organizing."""
+    if not user.aadhaar_verified_at:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Aadhaar verification is required before buying, selling, or organizing. Please verify your Aadhaar at /verify-profile.",
+        )
+    return user
+
+
 def client_ip(request: Request) -> str:
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:

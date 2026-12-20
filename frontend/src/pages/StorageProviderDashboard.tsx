@@ -3,6 +3,7 @@ import { DemoTag, EmptyState, ErrorBanner, PageHeader, Spinner, StatCard, Status
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../lib/api";
 import { formatDate, formatDateTime, inr, num } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import {
   createStorageFacility,
   getStorageProviderOverview,
@@ -124,6 +125,7 @@ function ProviderStorageBookingCard({
 
 export default function StorageProviderDashboard() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const [overview, setOverview] = useState<StorageProviderOverview | null>(null);
   const [bookings, setBookings] = useState<Paginated<StorageBooking> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -325,10 +327,10 @@ export default function StorageProviderDashboard() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <PageHeader
-        eyebrow="Storage provider workspace"
-        title={overview?.profile.company_name || `Welcome, ${user?.full_name?.split(" ")[0] ?? "provider"}`}
-        subtitle="Maintain your provider profile and facilities, keep available capacity accurate, and advance real booking requests through confirmation, check-in and completion."
-        actions={<button type="button" className="btn-secondary" disabled={loading} onClick={() => void load(false)}>{loading ? "Refreshing…" : "Refresh"}</button>}
+        eyebrow={t("Storage provider workspace")}
+        title={overview?.profile.company_name || `${t("Welcome")}, ${user?.full_name?.split(" ")[0] ?? t("provider")}`}
+        subtitle={t("Maintain your provider profile and facilities, keep available capacity accurate, and advance real booking requests through confirmation, check-in and completion.")}
+        actions={<button type="button" className="btn-secondary" disabled={loading} onClick={() => void load(false)}>{loading ? t("Refreshing…") : t("Refresh")}</button>}
       />
 
       {notice && <p role="status" className="mb-5 rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-800">{notice}</p>}
@@ -338,11 +340,11 @@ export default function StorageProviderDashboard() {
         <ErrorBanner message={error || "Could not load the storage provider overview."} onRetry={() => void load(true)} />
       ) : (
         <>
-          <section aria-label="Storage provider summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="Facilities" value={overview.summary.facilities} hint={`${overview.summary.active_facilities} active`} />
-            <StatCard label="Available capacity" value={`${num(overview.summary.available_capacity_tonnes, 2)} t`} hint={`${num(overview.summary.occupied_capacity_tonnes, 2)} t occupied · ${num(overview.summary.utilization_pct, 1)}% utilized`} />
-            <StatCard label="Booking pipeline" value={overview.summary.bookings} hint={`${overview.summary.pending_requests} pending · ${overview.summary.checked_in_bookings} checked in · ${overview.summary.demo_bookings} demo`} />
-            <StatCard label="Booked value" value={inr(overview.summary.booked_value, 2)} hint={`${inr(overview.summary.completed_value, 2)} completed · estimates, not settled payments`} />
+          <section aria-label={t("Storage provider summary")} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label={t("Facilities")} value={overview.summary.facilities} hint={`${overview.summary.active_facilities} ${t("active")}`} />
+            <StatCard label={t("Available capacity")} value={`${num(overview.summary.available_capacity_tonnes, 2)} t`} hint={`${num(overview.summary.occupied_capacity_tonnes, 2)} t ${t("occupied")} · ${num(overview.summary.utilization_pct, 1)}% ${t("utilized")}`} />
+            <StatCard label={t("Booking pipeline")} value={overview.summary.bookings} hint={`${overview.summary.pending_requests} ${t("pending")} · ${overview.summary.checked_in_bookings} ${t("checked in")}`} />
+            <StatCard label={t("Booked value")} value={inr(overview.summary.booked_value, 2)} hint={`${inr(overview.summary.completed_value, 2)} ${t("completed")} · ${t("estimates, not settled payments")}`} />
           </section>
           <p className="mt-3 text-xs text-stone-500">{overview.note}</p>
 

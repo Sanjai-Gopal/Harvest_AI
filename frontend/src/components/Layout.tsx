@@ -1,34 +1,72 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { LANGUAGES, useI18n } from "../lib/i18n";
 import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
 import NotificationBell from "./NotificationBell";
+import VoiceAgentWidget from "./VoiceAgentWidget";
 
-function LeafLogo() {
+function BrandLogo() {
   return (
-    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-forest-700 text-cream-50 shadow-sm">
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M5 19c0-8 5-13 14-14 0 9-4 14-11 14H5Z" />
-        <path d="M5 19c3-4 6-7 10-9" />
-      </svg>
+    <span className="inline-flex items-center gap-2.5 select-none">
+      <img
+        src="/images/harvestai-logo.jpg"
+        alt="HarvestAI"
+        className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-xs ring-1 ring-forest-900/10"
+      />
+      <span className="font-display text-[19px] font-bold tracking-tight text-forest-950">
+        Harvest<span className="text-forest-600">AI</span>
+      </span>
     </span>
   );
 }
 
-const NAV_LINKS = [
-  { to: "/marketplace", label: "Marketplace" },
-  { to: "/surplus", label: "Surplus board" },
-  { to: "/storage", label: "Storage" },
-  { to: "/transport", label: "Transport" },
-  { to: "/intelligence", label: "Price intelligence" },
+const PRIMARY_LINKS: Array<{ to: string; label: string; roles?: string[]; public?: boolean }> = [
+  { to: "/marketplace", label: "Marketplace", roles: ["buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
+  { to: "/farmer/listings/new", label: "Add Listing", roles: ["farmer", "fpo_admin"] },
+  { to: "/surplus", label: "Surplus board", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
+  { to: "/storage", label: "Storage", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "storage_provider", "admin"], public: true },
+  { to: "/transport", label: "Transport", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "transport_provider", "admin"], public: true },
+];
+
+const AI_TOOL_LINKS: Array<{ to: string; label: string; roles?: string[]; public?: boolean; authOnly?: boolean }> = [
+  { to: "/intelligence", label: "Price intelligence", roles: ["farmer", "fpo_admin", "buyer", "wholesaler", "retailer", "processor", "admin"], public: true },
+  { to: "/ai/crop-recommendation", label: "Crop & Weather", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/profit-calculator", label: "Profit Calc", roles: ["farmer", "fpo_admin"] },
+  { to: "/ai/crop-health", label: "Spoilage Guard", roles: ["farmer", "fpo_admin", "storage_provider"] },
+  { to: "/ai/npk-advisor", label: "NPK & Schemes / MSP", roles: ["farmer", "fpo_admin"] },
 ];
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useI18n();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setToolsOpen(false);
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setToolsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const visiblePrimaryLinks = PRIMARY_LINKS.filter((link) =>
+    user ? !link.roles || link.roles.includes(user.role) : Boolean(link.public),
+  );
+  const visibleToolLinks = AI_TOOL_LINKS.filter((link) =>
+    user ? (!link.roles || link.roles.includes(user.role)) : Boolean(link.public) && !link.authOnly,
+  );
 
   const dashboardPath = user ? homeForRole(user.role) : "/login";
   const dashboardLabel =
@@ -51,43 +89,79 @@ export default function Layout() {
   }
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition ${
+    `whitespace-nowrap shrink-0 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
       isActive ? "bg-forest-100 text-forest-900" : "text-stone-600 hover:bg-forest-50 hover:text-forest-900"
     }`;
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-stone-200/70 bg-cream-50/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5" onClick={() => setMenuOpen(false)}>
-            <LeafLogo />
-            <span className="font-display text-xl font-semibold tracking-tight text-forest-950">HarvestAI</span>
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+          <Link to="/" className="flex shrink-0 items-center" onClick={() => setMenuOpen(false)}>
+            <BrandLogo />
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
-            {NAV_LINKS.map((link) => (
-              <NavLink key={link.to} to={link.to} className={linkClass}>
-                {t(link.label)}
-              </NavLink>
-            ))}
+          <nav className="hidden min-w-0 items-center gap-0.5 lg:flex" aria-label="Primary">
             {user && (
               <NavLink to={dashboardPath} className={linkClass}>
                 {dashboardLabel}
               </NavLink>
             )}
-            {user && <NavLink to="/elevenlabs" className={linkClass}>ElevenLabs Studio</NavLink>}
+            {visiblePrimaryLinks.map((link) => (
+              <NavLink key={link.to} to={link.to} className={linkClass}>
+                {t(link.label)}
+              </NavLink>
+            ))}
+            {visibleToolLinks.length > 0 && (
+              <div className="relative" ref={toolsRef}>
+                <button
+                  type="button"
+                  aria-expanded={toolsOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setToolsOpen((v) => !v)}
+                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition ${
+                    toolsOpen ? "bg-forest-100 text-forest-900" : "text-stone-600 hover:bg-forest-50 hover:text-forest-900"
+                  }`}
+                >
+                  {t("AI & Tools")}
+                  <svg viewBox="0 0 20 20" className={`h-4 w-4 transition ${toolsOpen ? "rotate-180" : ""}`} fill="currentColor" aria-hidden>
+                    <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                  </svg>
+                </button>
+                {toolsOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full z-50 mt-1.5 w-56 rounded-2xl border border-stone-200/90 bg-white p-1.5 shadow-lg"
+                  >
+                    {visibleToolLinks.map((tool) => (
+                      <NavLink
+                        key={tool.to}
+                        to={tool.to}
+                        role="menuitem"
+                        className={({ isActive }) =>
+                          `block rounded-xl px-3 py-2 text-sm font-medium transition ${
+                            isActive ? "bg-forest-100 text-forest-900" : "text-stone-700 hover:bg-forest-50 hover:text-forest-900"
+                          }`
+                        }
+                      >
+                        {t(tool.label)}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
-          {user && <NotificationBell />}
-
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+            {user && <NotificationBell />}
             <label className="sr-only" htmlFor="language-select">
               {t("Language")}
             </label>
             <select
               id="language-select"
               aria-label={t("Language")}
-              className="input !w-auto !px-2.5 !py-2 text-xs"
+              className="h-9 rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-forest-950 shadow-xs transition hover:border-forest-300 focus:border-forest-600 focus:outline-none"
               value={language}
               onChange={(event) => setLanguage(event.target.value as typeof language)}
             >
@@ -99,14 +173,15 @@ export default function Layout() {
             </select>
             {user ? (
               <>
-                <div className="mr-1 text-right">
-                  <p className="text-sm font-semibold leading-tight text-forest-950">{user.full_name}</p>
-                  <p className="text-[11px] uppercase tracking-wide text-stone-500">{user.role_label}</p>
+                <span className="h-5 w-px bg-stone-200" aria-hidden />
+                <div className="max-w-[136px] text-right leading-tight">
+                  <p className="truncate text-[13px] font-semibold text-forest-950" data-no-translate="true">{user.full_name}</p>
+                  <p className="truncate text-[10px] font-medium uppercase tracking-wider text-stone-500">{t(user.role_label)}</p>
                 </div>
                 <button
                   type="button"
                   data-testid="sign-out"
-                  className="btn-secondary !px-3 !py-2 text-xs"
+                  className="inline-flex h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-full border border-stone-200 bg-white px-3.5 text-xs font-semibold text-forest-950 shadow-xs transition hover:border-forest-300 hover:bg-forest-50"
                   onClick={handleSignOut}
                 >
                   {t("Sign out")}
@@ -114,43 +189,50 @@ export default function Layout() {
               </>
             ) : (
               <>
-                <Link to="/login" className="btn-ghost">
+                <Link to="/login" className="btn-ghost whitespace-nowrap">
                   {t("Log in")}
                 </Link>
-                <Link to="/register" className="btn-primary">
+                <Link to="/register" className="btn-primary whitespace-nowrap">
                   {t("Get started")}
                 </Link>
               </>
             )}
           </div>
 
-          <button
-            type="button"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 text-forest-900 md:hidden"
-            aria-label={t("Toggle navigation menu")}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            {user && <NotificationBell />}
+            <button
+              type="button"
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 text-forest-900"
+              aria-label={t("Toggle navigation menu")}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              </svg>
+            </button>
+          </div>
         </div>
 
         {menuOpen && (
-          <div className="border-t border-stone-200 bg-cream-50 px-4 py-3 md:hidden">
+          <div className="border-t border-stone-200 bg-cream-50 px-4 py-3 lg:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
-              {NAV_LINKS.map((link) => (
-                <NavLink key={link.to} to={link.to} className={linkClass} onClick={() => setMenuOpen(false)}>
-                  {t(link.label)}
-                </NavLink>
-              ))}
               {user && (
                 <NavLink to={dashboardPath} className={linkClass} onClick={() => setMenuOpen(false)}>
                   {dashboardLabel}
                 </NavLink>
               )}
-              {user && <NavLink to="/elevenlabs" className={linkClass} onClick={() => setMenuOpen(false)}>ElevenLabs Studio</NavLink>}
+              {visiblePrimaryLinks.map((link) => (
+                <NavLink key={link.to} to={link.to} className={linkClass} onClick={() => setMenuOpen(false)}>
+                  {t(link.label)}
+                </NavLink>
+              ))}
+              {visibleToolLinks.map((tool) => (
+                <NavLink key={tool.to} to={tool.to} className={linkClass} onClick={() => setMenuOpen(false)}>
+                  {t(tool.label)}
+                </NavLink>
+              ))}
             </nav>
             <div className="mt-3 flex flex-col gap-2 border-t border-stone-200 pt-3">
               <label className="label" htmlFor="mobile-language-select">
@@ -171,7 +253,7 @@ export default function Layout() {
               {user ? (
                 <>
                   <p className="text-sm text-stone-600">
-                    {t("Signed in as")} <span className="font-semibold text-forest-950">{user.full_name}</span> ({user.role_label})
+                    {t("Signed in as")} <span className="font-semibold text-forest-950" data-no-translate="true">{user.full_name}</span> ({t(user.role_label)})
                   </p>
                   <button
                     type="button"
@@ -197,18 +279,16 @@ export default function Layout() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className={`flex-1 ${user ? "pb-20" : ""}`}>
         <Outlet />
       </main>
+      {user && <VoiceAgentWidget />}
 
       <footer className="mt-16 border-t border-stone-200 bg-white/70">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-stone-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <LeafLogo />
-            <div>
-              <p className="font-display text-base text-forest-950">HarvestAI</p>
-              <p className="text-xs">{t("From farm surplus to profitable sales.")}</p>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo />
+            <p className="hidden text-xs text-stone-500 sm:block">· {t("From farm surplus to profitable sales.")}</p>
           </div>
           <p className="max-w-xl text-xs leading-relaxed">
             {DEMO_TOOLS_ENABLED ? (

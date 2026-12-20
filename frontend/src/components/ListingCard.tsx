@@ -1,29 +1,29 @@
 import { Link } from "react-router-dom";
+import { photoForCrop } from "../lib/cropPhotos";
 import { formatDate, inr, num, relativeDays } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import type { Listing } from "../types";
 import { DemoTag, GradeBadge, StatusBadge } from "./ui";
 
 function CropArt({ name }: { name: string }) {
-  const palette = [
-    "from-forest-200 to-forest-400",
-    "from-amber-200 to-amber-400",
-    "from-lime-200 to-lime-400",
-    "from-emerald-200 to-teal-400",
-    "from-orange-200 to-rose-300",
-    "from-yellow-200 to-amber-300",
-  ];
-  let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  const gradient = palette[hash % palette.length];
   return (
-    <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${gradient}`}>
-      <span className="font-display text-4xl font-semibold text-white/90 drop-shadow-sm">{name.slice(0, 1).toUpperCase()}</span>
-    </div>
+    <img
+      src={photoForCrop(name)}
+      alt={name}
+      loading="lazy"
+      className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+    />
   );
 }
 
 export default function ListingCard({ listing }: { listing: Listing }) {
-  const localName = listing.crop?.local_names?.ta || listing.crop?.local_names?.hi || "";
+  const { language, t } = useI18n();
+  const localName =
+    language === "ta"
+      ? listing.crop?.local_names?.ta || ""
+      : language === "hi"
+        ? listing.crop?.local_names?.hi || ""
+        : listing.crop?.local_names?.ta || listing.crop?.local_names?.hi || "";
   return (
     <article className="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-[0_2px_4px_rgba(27,52,35,0.05),0_18px_40px_-18px_rgba(27,52,35,0.28)]">
       <Link to={`/marketplace/${listing.id}`} className="relative block h-44 overflow-hidden bg-forest-100">
@@ -43,8 +43,8 @@ export default function ListingCard({ listing }: { listing: Listing }) {
         )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <GradeBadge grade={listing.quality_grade} />
-          {listing.is_organic === "yes" && <span className="chip bg-white/90 text-forest-800">Organic</span>}
-          {listing.is_surplus && <span className="chip bg-amber-400 text-forest-950">Surplus · rescue</span>}
+          {listing.is_organic === "yes" && <span className="chip bg-white/90 text-forest-800">{t("Organic")}</span>}
+          {listing.is_surplus && <span className="chip bg-amber-400 text-forest-950">{t("Surplus · rescue")}</span>}
         </div>
         <div className="absolute right-3 top-3">
           {listing.is_demo && <DemoTag />}
@@ -59,8 +59,8 @@ export default function ListingCard({ listing }: { listing: Listing }) {
             </Link>
           </div>
           <p className="mt-0.5 text-sm text-stone-500">
-            {listing.crop?.name}
-            {localName ? ` · ${localName}` : ""} · {listing.crop?.category}
+            {listing.crop?.name ? t(listing.crop.name) : ""}
+            {localName ? ` · ${localName}` : ""} · {listing.crop?.category ? t(listing.crop.category) : ""}
           </p>
         </div>
 
@@ -68,10 +68,10 @@ export default function ListingCard({ listing }: { listing: Listing }) {
           <div>
             <p className="font-display text-2xl text-forest-900">
               {inr(listing.expected_price)}
-              <span className="font-sans text-sm font-medium text-stone-500">/{listing.unit}</span>
+              <span className="font-sans text-sm font-medium text-stone-500">/{t(listing.unit)}</span>
             </p>
             <p className="text-xs text-stone-500">
-              {num(listing.quantity_remaining)} {listing.unit} available · min {num(listing.min_order_quantity)} {listing.unit}
+              {num(listing.quantity_remaining)} {t(listing.unit)} {t("available")} · {t("min")} {num(listing.min_order_quantity)} {t(listing.unit)}
             </p>
           </div>
           <StatusBadge status={listing.availability_status} />
@@ -84,10 +84,10 @@ export default function ListingCard({ listing }: { listing: Listing }) {
               <circle cx="12" cy="10" r="2.5" />
             </svg>
             {listing.village ? `${listing.village}, ` : ""}
-            {listing.district || listing.state || "Location not stated"}
+            {listing.district || listing.state || t("Location not stated")}
           </span>
           {listing.harvest_date && (
-            <span title={`Harvested ${formatDate(listing.harvest_date)}`}>Harvested {relativeDays(listing.harvest_date)}</span>
+            <span title={`${t("Harvested")} ${formatDate(listing.harvest_date)}`}>{t("Harvested")} {relativeDays(listing.harvest_date)}</span>
           )}
         </div>
       </div>

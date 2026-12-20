@@ -1,14 +1,19 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { homeForRole, useAuth } from "../context/AuthContext";
 import { api, errorMessage } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import { DEMO_TOOLS_ENABLED } from "../lib/runtime";
-import type { DemoAccount } from "../types";
-import { DemoTag, ErrorBanner } from "../components/ui";
+import type { AuthResponse } from "../types";
+import { ErrorBanner } from "../components/ui";
+
+declare global {
+  interface Window {
+    google?: any;
+  }
+}
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, setSession } = useAuth();
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
@@ -16,24 +21,65 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [googleClientId, setGoogleClientId] = useState<string | null>(null);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [demoAccounts, setDemoAccounts] = useState<DemoAccount[]>([]);
-  const [demoAccountsLoading, setDemoAccountsLoading] = useState(DEMO_TOOLS_ENABLED);
-  const [demoAccountsError, setDemoAccountsError] = useState("");
 
   useEffect(() => {
     if (user) navigate(from ?? homeForRole(user.role), { replace: true });
   }, [user, navigate, from]);
 
   useEffect(() => {
-    if (!DEMO_TOOLS_ENABLED) return;
-    api<{ accounts: DemoAccount[] }>("/auth/demo-accounts")
-      .then((res) => setDemoAccounts(res.accounts))
-      .catch((err) => setDemoAccountsError(errorMessage(err)))
-      .finally(() => setDemoAccountsLoading(false));
+    api<{
+      google_enabled: boolean;
+      google_client_id: string | null;
+    }>("/auth/providers")
+      .then((p) => {
+        if (p.google_enabled && p.google_client_id) setGoogleClientId(p.google_client_id);
+      })
+      .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    if (!googleClientId || !googleBtnRef.current) return;
+    const renderBtn = () => {
+      if (!window.google?.accounts?.id || !googleBtnRef.current) return;
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response: { credential?: string }) => {
+          if (!response.credential) return;
+          setBusy(true);
+          setError("");
+          try {
+            const auth = await api<AuthResponse>("/auth/google", {
+              method: "POST",
+              body: { id_token: response.credential, allow_signup: false },
+            });
+            const u = setSession(auth);
+            navigate(from ?? homeForRole(u.role), { replace: true });
+          } catch (err) {
+            setError(errorMessage(err));
+          } finally {
+            setBusy(false);
+          }
+        },
+      });
+      googleBtnRef.current.innerHTML = "";
+      window.google.accounts.id.renderButton(googleBtnRef.current, { theme: "outline", size: "large", width: 320 });
+    };
+    if (window.google?.accounts?.id) {
+      renderBtn();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = renderBtn;
+    document.head.appendChild(script);
+  }, [googleClientId, from, navigate, setSession]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -49,58 +95,39 @@ export default function LoginPage() {
     }
   }
 
-  async function quickLogin(account: DemoAccount) {
-    setBusy(true);
-    setError("");
-    try {
-      const loggedIn = await login(account.email, account.password);
-      navigate(from ?? homeForRole(loggedIn.role), { replace: true });
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <div className="relative isolate overflow-hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_at_top_left,rgba(47,99,61,0.10),transparent_58%)]"
       />
-      <div className="mx-auto grid max-w-7xl items-start gap-5 px-4 py-7 sm:px-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-7 lg:px-8 lg:py-10">
+      <div className="mx-auto grid max-w-7xl items-stretch gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-8 lg:px-8 lg:py-12">
         <section
           aria-labelledby="login-title"
-          className="rounded-[1.75rem] border border-stone-200/80 bg-white/95 p-6 shadow-[0_20px_60px_-32px_rgba(13,28,18,0.28)] sm:p-8 lg:p-10"
+          className="flex flex-col justify-between rounded-[1.75rem] border border-stone-200/80 bg-white/95 p-6 shadow-[0_20px_60px_-32px_rgba(13,28,18,0.28)] sm:p-8 lg:p-10"
         >
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-forest-100 text-forest-800">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 19c0-8 5-13 14-14 0 9-4 14-11 14H5Z" />
-                <path d="M5 19c3-4 6-7 10-9" />
-              </svg>
+          <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/harvestai-logo.jpg"
+                alt="HarvestAI"
+                className="h-11 w-11 rounded-2xl object-cover shadow-sm ring-1 ring-forest-900/10"
+              />
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-700">
+                {t("Welcome back")}
+              </p>
+            </div>
+            <span className="rounded-full border border-forest-200 bg-forest-50 px-3 py-1 text-[11px] font-semibold text-forest-800">
+              {t("Secure Sign In")}
             </span>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest-700">
-              {t("Welcome back")}
-            </p>
           </div>
 
-          <h1 id="login-title" className="mt-7 text-3xl font-bold tracking-tight text-forest-950 sm:text-4xl">
+          <h1 id="login-title" className="mt-6 text-3xl font-bold tracking-tight text-forest-950 sm:text-4xl">
             {t("Log in to HarvestAI")}
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
-            {DEMO_TOOLS_ENABLED
-              ? t("Use your account, or pick a demo role to explore the workflow.")
-              : t("Sign in to access your HarvestAI workspace.")}
+          <p className="mt-2.5 max-w-md text-sm leading-6 text-stone-600 sm:text-base">
+            {t("Sign in to your HarvestAI account.")}
           </p>
 
           {from && (
@@ -112,7 +139,7 @@ export default function LoginPage() {
           <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
             <div>
               <label className="label" htmlFor="login-email">
-                {t("Email")}
+                {t("Email or Phone")}
               </label>
               <div className="relative">
                 <svg
@@ -130,11 +157,11 @@ export default function LoginPage() {
                 </svg>
                 <input
                   id="login-email"
-                  type="email"
+                  type="text"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                   className="input !h-12 !pl-11"
-                  placeholder="you@example.com"
+                  placeholder="you@example.com or +919876543210"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -142,10 +169,15 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="label" htmlFor="login-password">
-                {t("Password")}
-              </label>
-              <div className="relative">
+              <div className="flex items-center justify-between gap-2">
+                <label className="label !mb-0" htmlFor="login-password">
+                  {t("Password")}
+                </label>
+                <Link to="/forgot-password" className="text-xs font-semibold text-forest-700 transition hover:text-forest-950 hover:underline">
+                  {t("Forgot password?")}
+                </Link>
+              </div>
+              <div className="relative mt-1.5">
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
@@ -225,47 +257,55 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-sm text-stone-600">
-            {t("New to HarvestAI?")}{" "}
-            <Link
-              to="/register"
-              className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4 transition hover:text-forest-950"
-            >
-              {t("Create an account")}
-            </Link>
-          </p>
-          <p className="mt-5 border-t border-stone-100 pt-4 text-xs leading-5 text-stone-500">
-            {t("Language preferences are saved on this device.")}
-          </p>
+          {googleClientId && (
+            <div className="mt-6">
+              <div className="relative flex items-center py-2">
+                <div className="flex-grow border-t border-stone-200" />
+                <span className="mx-3 shrink-0 text-xs font-medium text-stone-400">{t("Or continue with")}</span>
+                <div className="flex-grow border-t border-stone-200" />
+              </div>
+              <div className="mt-3 flex justify-center">
+                <div ref={googleBtnRef} />
+              </div>
+            </div>
+          )}
+          </div>
+
+          <div className="mt-7 border-t border-stone-100 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-stone-600">
+              <span>
+                {t("New to HarvestAI?")}{" "}
+                <Link
+                  to="/register"
+                  className="font-semibold text-forest-700 underline decoration-forest-300 underline-offset-4 transition hover:text-forest-950"
+                >
+                  {t("Create an account")}
+                </Link>
+              </span>
+              <span className="text-xs text-stone-400">{t("Language preferences are saved on this device.")}</span>
+            </div>
+          </div>
         </section>
 
-        <div className="grid gap-5">
+        <div className="flex flex-col gap-5">
           <section
             aria-labelledby="login-story-title"
-            className="relative isolate overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-8 lg:px-9"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 82% 10%, rgba(166, 199, 133, 0.3), transparent 34%), linear-gradient(135deg, #10251a 0%, #173b28 54%, #244b34 100%)",
-            }}
+            className="relative isolate flex flex-1 flex-col justify-between overflow-hidden rounded-[1.75rem] bg-forest-950 px-6 py-7 text-white shadow-[0_20px_60px_-32px_rgba(13,28,18,0.5)] sm:px-8 sm:py-9 lg:px-10"
           >
-            <svg
+            <img
+              src="/images/farmer-paddy-walk.jpg"
+              alt="Farmer walking through lush green paddy fields"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
+            />
+            <div
               aria-hidden="true"
-              viewBox="0 0 720 320"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-56 w-full opacity-35 sm:h-64"
-              preserveAspectRatio="xMidYMax slice"
-            >
-              <circle cx="585" cy="60" r="35" fill="#d8e6ad" />
-              <path d="M0 227c112-52 225-19 335 13s238-61 385-17v97H0Z" fill="#6b9b61" />
-              <path d="M0 257c120-42 230 36 360 15s224-51 360-10v58H0Z" fill="#91b676" />
-              <path d="M-20 312c118-70 253-71 397-21s252 42 372-8" fill="none" stroke="#d7e5b3" strokeWidth="2" />
-              <path d="M-20 287c118-70 253-71 397-21s252 42 372-8" fill="none" stroke="#d7e5b3" strokeWidth="2" />
-              <path d="M-20 262c118-70 253-71 397-21s252 42 372-8" fill="none" stroke="#d7e5b3" strokeWidth="2" />
-            </svg>
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950 via-forest-950/75 to-forest-950/45"
+            />
 
             <div className="relative">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-forest-100 backdrop-blur-sm">
                 <span className="h-1.5 w-1.5 rounded-full bg-lime-300" />
-                {t("The rescue workflow")}
+                {t("Farm-to-Market Platform")}
               </p>
               <h2 id="login-story-title" className="mt-5 max-w-lg text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
                 {t("From farm surplus to profitable sales.")}
@@ -274,106 +314,44 @@ export default function LoginPage() {
                 {t("A connected marketplace for growers, buyers and providers.")}
               </p>
 
-              <ul className="mt-7 grid gap-2 sm:grid-cols-3">
+              <ul className="mt-7 grid gap-2.5 sm:grid-cols-3">
                 {["List the surplus lot", "See ranked, explained buyers", "Sell before it spoils"].map((item, index) => (
                   <li
                     key={item}
-                    className="flex items-start gap-2 rounded-xl border border-white/10 bg-white/[0.07] px-3 py-3 text-xs font-medium leading-5 text-white/95 backdrop-blur-sm"
+                    className="flex flex-col justify-between gap-2 rounded-2xl border border-white/12 bg-white/[0.08] p-3.5 text-xs font-medium leading-5 text-white/95 backdrop-blur-sm"
                   >
-                    <span className="mt-0.5 font-bold text-lime-200">0{index + 1}</span>
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-lime-300/20 text-[11px] font-bold text-lime-200">
+                      0{index + 1}
+                    </span>
                     <span>{t(item)}</span>
                   </li>
                 ))}
               </ul>
             </div>
-          </section>
 
-          {DEMO_TOOLS_ENABLED && (
-          <section aria-labelledby="demo-accounts-title" className="card overflow-hidden p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-forest-700">{t("Demo data")}</p>
-                <h2 id="demo-accounts-title" className="mt-1 text-xl font-bold tracking-tight text-forest-950">
-                  {t("Sign in with a demo account")}
-                </h2>
-                <p className="mt-1 text-xs text-stone-500">{t("One-click role sign-in")}</p>
+            <div className="relative mt-8 space-y-4 border-t border-white/10 pt-6">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { title: "AI Price Intelligence", desc: "Agmarknet & eNAM trends with forecast ranges" },
+                  { title: "Explainable Matching", desc: "Transparent buyer scoring by distance & price" },
+                  { title: "Cold Storage & Fleet", desc: "Reserve nearby storage & track deliveries live" },
+                  { title: "Strict Role Workspaces", desc: "Dedicated dashboards for every supply-chain role" },
+                ].map((feat) => (
+                  <div
+                    key={feat.title}
+                    className="rounded-xl border border-white/10 bg-black/15 px-3.5 py-3 backdrop-blur-sm"
+                  >
+                    <p className="text-xs font-semibold text-lime-200">{t(feat.title)}</p>
+                    <p className="mt-0.5 text-[11px] leading-4 text-forest-100/80">{t(feat.desc)}</p>
+                  </div>
+                ))}
               </div>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-forest-700">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M4 19.5h16M6.5 16V9m5.5 7V5m5.5 11v-4" />
-                  <path d="m4 8 6-3 5.5 4 4.5-3" />
-                </svg>
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-forest-200/80">
+                <span>English · தமிழ் · हिन्दी</span>
+                <span>Role-based access · Verified sessions</span>
+              </div>
             </div>
-
-            <div className="mt-4">
-              {demoAccountsLoading ? (
-                <div className="flex items-center gap-3 rounded-xl bg-cream-50 px-4 py-5 text-sm text-stone-600" role="status">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-forest-200 border-t-forest-700" aria-hidden="true" />
-                  {t("Loading demo accounts…")}
-                </div>
-              ) : demoAccountsError ? (
-                <ErrorBanner message={demoAccountsError} />
-              ) : demoAccounts.length > 0 ? (
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {demoAccounts.map((account) => {
-                    const roleLabel = t(account.role_label);
-                    return (
-                      <button
-                        key={account.email}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void quickLogin(account)}
-                        className="group flex min-w-0 items-center gap-3 rounded-xl border border-stone-200/80 bg-white p-3 text-left transition hover:-translate-y-0.5 hover:border-forest-300 hover:bg-forest-50 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-500 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-forest-50 text-sm font-bold text-forest-700 transition group-hover:bg-white"
-                        >
-                          {roleLabel.slice(0, 1)}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-bold text-forest-950">{roleLabel}</span>
-                          <span className="mt-0.5 block truncate text-[11px] text-stone-500">{account.email}</span>
-                        </span>
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 24 24"
-                          className="h-4 w-4 shrink-0 text-forest-700 transition group-hover:translate-x-0.5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="M5 12h14M13 6l6 6-6 6" />
-                        </svg>
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="rounded-xl bg-cream-50 px-4 py-5 text-sm text-stone-600">
-                  {t("Demo accounts are not available on this instance.")}
-                </p>
-              )}
-            </div>
-
-            <p className="mt-4 flex flex-wrap items-start gap-2 border-t border-stone-100 pt-4 text-xs leading-5 text-stone-500">
-              <DemoTag label={t("Demo only")} />
-              <span>{t("These seeded credentials exist for evaluation and are disabled in production.")}</span>
-            </p>
           </section>
-          )}
         </div>
       </div>
     </div>

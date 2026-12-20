@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-TEST_DB = Path(tempfile.gettempdir()) / "harvestai_pytest.db"
+TEST_DB = Path(tempfile.gettempdir()) / f"harvestai_pytest_{os.getpid()}.db"
 for suffix in ("", "-wal", "-shm"):
     candidate = Path(str(TEST_DB) + suffix)
     if candidate.exists():
@@ -16,6 +16,19 @@ os.environ["DEBUG"] = "true"
 os.environ["DEMO_DATA"] = "true"
 os.environ["SEED_ON_STARTUP"] = "true"
 os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"
+os.environ["JWT_SECRET_KEY"] = ""
+os.environ["STORAGE_BACKEND"] = "local"
+os.environ["LLM_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["GOOGLE_API_KEY"] = ""
+os.environ["GEMINI_API"] = ""
+os.environ["AGMARKNET_API_KEY"] = ""
+os.environ["FIREBASE_WEB_API_KEY"] = ""
+os.environ["TWILIO_ACCOUNT_SID"] = ""
+os.environ["TWILIO_AUTH_TOKEN"] = ""
+os.environ["FAST2SMS_API_KEY"] = ""
+os.environ["MSG91_AUTH_KEY"] = ""
+os.environ["AWS_SNS_SMS_ENABLED"] = "false"
 # The suite makes many API calls from the same TestClient peer. Rate limiting is
 # exercised explicitly in test_security.py with lower temporary limits.
 os.environ["RATE_LIMIT_PER_MINUTE"] = "10000"

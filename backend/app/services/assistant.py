@@ -520,6 +520,54 @@ def _hf_polish(question: str, grounded_answer: str, language: str) -> Optional[s
     return None
 
 
+def _gemini_answer(message: str, db_context: str, language: str) -> Optional[str]:
+    api_key = settings.LLM_API_KEY or settings.GEMINI_API_KEY or settings.GOOGLE_API_KEY
+    if not api_key:
+        return None
+    lang_label = {"en": "English", "ta": "Tamil", "hi": "Hindi", "bn": "Bengali"}.get(language, "English")
+    prompt = (
+        f"You are HarvestAI Assistant, a strict domain-scoped agricultural marketplace assistant. Reply in {lang_label}.\n"
+        "SCOPE RULE (STRICT): You MUST ONLY answer questions related to HarvestAI and agriculture — "
+        "crop prices, mandi rates, price forecasts, produce listings, surplus rescue, buyer matching, cold storage, "
+        "transport logistics, orders, soil/NPK, weather suitability, spoilage, or government agricultural schemes (MSP/eNAM).\n"
+        "If the user asks about anything outside HarvestAI or agriculture (such as cartoons, movies, celebrities, sports, "
+        "general trivia, coding, or unrelated topics), politely refuse in 1-2 short sentences and invite them to ask about "
+        "HarvestAI crops, prices, storage, transport, or orders.\n"
+        "When the user asks about HarvestAI prices, listings, storage, or orders, ground your answer in this live database summary:\n"
+        f"{db_context}\n\n"
+        "Keep answers concise (under 120 words). Never claim to be a certified agronomist or guarantee future market prices.\n"
+        f"User question: {message}"
+    )
+    models = [settings.LLM_MODEL] if settings.LLM_MODEL else []
+    for m in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"):
+        if m not in models:
+            models.append(m)
+    for model in models:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            payload_obj: dict = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.2,
+                    "maxOutputTokens": 260,
+                },
+            }
+            if "2.5" in model:
+                payload_obj["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+            body = json.dumps(payload_obj).encode("utf-8")
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            candidates = payload.get("candidates") or []
+            if candidates:
+                text = candidates[0]["content"]["parts"][0]["text"].strip()
+                if text:
+                    return text
+        except Exception:
+            continue
+    return None
+
+
 def assistant_reply(db: Session, message: str, language: str = "en", user: Optional[User] = None) -> dict:
     language = language if language in ("en", "ta", "hi", "bn") else "en"
     text = message.strip()
@@ -551,8 +599,11 @@ def assistant_reply(db: Session, message: str, language: str = "en", user: Optio
         reply, data = _help(language)
         intent = "help"
 
-    polished = _hf_polish(text, reply, language)
-    if polished:
+    gemini_text = _gemini_answer(text, reply, language) if intent != "greeting" else None
+    polished = None if gemini_text else _hf_polish(text, reply, language)
+    if gemini_text:
+        reply = gemini_text
+    elif polished:
         reply = polished
 
     actions = []
@@ -579,5 +630,5 @@ def assistant_reply(db: Session, message: str, language: str = "en", user: Optio
         "data": data,
         "suggested_actions": actions,
         "disclaimer": DISCLAIMER[language],
-        "engine": "huggingface" if polished else "grounded_rules_v1",
+        "engine": "gemini" if gemini_text else ("huggingface" if polished else "grounded_rules_v1"),
     }
